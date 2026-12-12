@@ -1,1 +1,4 @@
 requests==2.32.3
+markdownify==1.1.0
+markdown==3.7
+tzdata==2025.2
