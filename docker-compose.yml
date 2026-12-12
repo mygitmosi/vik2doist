@@ -1,0 +1,17 @@
+services:
+  todoist-vikunja-sync:
+    build: .
+    container_name: todoist-vikunja-sync
+    restart: unless-stopped
+    environment:
+      - TODOIST_TOKEN=${TODOIST_TOKEN}  # API-Token für Todoist
+      - TODOIST_PROJECT_ID=${TODOIST_PROJECT_ID}   # Optional: weglassen für alle Projekte
+      - VIKUNJA_URL=${VIKUNJA_URL}  # URL deiner Vikunja-Instanz
+      - VIKUNJA_TOKEN=${VIKUNJA_TOKEN}  # API-Token für Vikunja
+      - VIKUNJA_PROJECT_ID=${VIKUNJA_PROJECT_ID}            # ID des Zielprojekts in Vikunja
+      - SYNC_INTERVAL=${SYNC_INTERVAL}    
+    volumes:
+      - sync-data:/data
+
+volumes:
+  sync-data:
