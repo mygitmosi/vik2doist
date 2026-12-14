@@ -1,6 +1,6 @@
 services:
   todoist-vikunja-sync:
-    build: .
+    image: vik2doist:0.1
     container_name: todoist-vikunja-sync
     restart: unless-stopped
     environment:
