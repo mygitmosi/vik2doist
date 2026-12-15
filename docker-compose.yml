@@ -1,7 +1,6 @@
 services:
   todoist-vikunja-sync:
-    build: .
-    image: vik2doist:0.1
+    image: ghcr.io/mygitmosi/vik2doist/vik2doist:latest
     container_name: todoist-vikunja-sync
     restart: unless-stopped
     environment:
@@ -24,10 +23,7 @@ services:
       - sync-data:/data
 
   vik2doist-web:
-    build:
-      context: .
-      dockerfile: web/Dockerfile
-    image: vik2doist-web:0.1
+    image: ghcr.io/mygitmosi/vik2doist/vik2doist-web:latest
     container_name: vik2doist-web
     restart: unless-stopped
     ports:
