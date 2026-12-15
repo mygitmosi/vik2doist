@@ -1,0 +1,1534 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tr.nav_config }}{% endblock %}
+{% block topbar_search %}{% endblock %}
+
+{% block sidebar_subnav %}
+<nav class="rb-sidebar-subnav" aria-label="Configuration sections">
+  <a class="rb-subnav-link is-active" href="#connections" data-jump-target="connections">
+    <span class="rb-subnav-dot" aria-hidden="true"></span>
+    <span>{{ tr.sec_connections }}</span>
+  </a>
+  <a class="rb-subnav-link" href="#project-mapping" data-jump-target="project-mapping">
+    <span class="rb-subnav-dot" aria-hidden="true"></span>
+    <span>{{ tr.sec_project_mapping }}</span>
+  </a>
+  <a class="rb-subnav-link" href="#sync-interval" data-jump-target="sync-interval">
+    <span class="rb-subnav-dot" aria-hidden="true"></span>
+    <span>{{ tr.sec_sync_interval }}</span>
+  </a>
+  <a class="rb-subnav-link" href="#change-protection" data-jump-target="change-protection">
+    <span class="rb-subnav-dot" aria-hidden="true"></span>
+    <span>{{ tr.sec_change_protection }}</span>
+  </a>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="rb-page-header" style="margin-bottom:-8px;">
+  <div>
+    <h1 class="rb-page-title">{{ tr.config_title }}</h1>
+    <p class="rb-page-subtitle">{{ tr.config_subtitle }}</p>
+  </div>
+  <div class="rb-meta" id="last-saved-meta">
+    {% if settings.updated_at %}
+      {{ tr.config_last_saved }}
+      <span id="last-saved-value" class="rb-saved-timestamp" data-iso="{{ settings.updated_at }}" title="{{ settings.updated_at }}">{{ settings.updated_at }}</span>
+    {% else %}
+      {{ tr.config_never_saved }}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Top quick-jump bar -->
+<nav class="rb-jumpbar" aria-label="{{ tr.jump_to }}">
+  <span class="rb-jumpbar-label">{{ tr.jump_to }}</span>
+  <div class="rb-jump-pills">
+    <a class="rb-jump-pill is-active" href="#connections" data-jump-target="connections">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+      </svg>
+      <span>{{ tr.sec_connections }}</span>
+    </a>
+    <a class="rb-jump-pill" href="#project-mapping" data-jump-target="project-mapping">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="17 1 21 5 17 9"></polyline>
+        <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline>
+        <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+      <span>{{ tr.sec_project_mapping }}</span>
+    </a>
+    <a class="rb-jump-pill" href="#sync-interval" data-jump-target="sync-interval">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      <span>{{ tr.sec_sync_interval }}</span>
+    </a>
+    <a class="rb-jump-pill" href="#change-protection" data-jump-target="change-protection">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span>{{ tr.sec_change_protection }}</span>
+    </a>
+  </div>
+</nav>
+
+<form id="config-form" novalidate style="display:flex; flex-direction:column; gap:24px;">
+  <!-- Card 1: Connections -->
+  <section id="connections" class="rb-panel rb-config-section">
+    <div class="rb-panel-header">
+      <div class="rb-panel-title-group">
+        <span class="rb-service-avatar is-interval" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </span>
+        <div>
+          <h2 class="rb-section-title">{{ tr.connections_title }}</h2>
+          <div class="rb-meta">{{ tr.connections_sub }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rb-conn-grid">
+      <!-- Todoist connection tile -->
+      <div id="todoist-conn-tile" class="rb-conn-tile {% if not settings.TODOIST_TOKEN %}is-expanded{% endif %}">
+        <div class="rb-conn-tile-head">
+          <div class="rb-conn-tile-info">
+            <span class="rb-service-avatar is-todoist">TD</span>
+            <div class="rb-conn-tile-text">
+              <div class="rb-conn-tile-title-row">
+                <h3 class="rb-conn-tile-title">{{ tr.todoist_title }}</h3>
+                <span id="todoist-conn-badge" class="rb-conn-badge {% if settings.TODOIST_TOKEN %}is-checking{% else %}is-disconnected{% endif %}">
+                  {% if settings.TODOIST_TOKEN %}{{ tr.conn_checking }}{% else %}{{ tr.conn_not_configured }}{% endif %}
+                </span>
+              </div>
+              <div id="todoist-conn-summary" class="rb-conn-summary">
+                {% if settings.TODOIST_TOKEN %}{{ tr.loading_todoist }}{% else %}{{ tr.conn_not_configured }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <button
+            id="todoist-toggle-btn"
+            type="button"
+            class="rb-btn rb-btn-outlined rb-btn-sm"
+            aria-expanded="{% if not settings.TODOIST_TOKEN %}true{% else %}false{% endif %}"
+          >
+            {% if not settings.TODOIST_TOKEN %}{{ tr.btn_done }}{% else %}{{ tr.btn_configure }}{% endif %}
+          </button>
+        </div>
+
+        <div class="rb-conn-tile-body">
+          <div class="rb-field">
+            <label class="rb-label" for="TODOIST_TOKEN">{{ tr.todoist_token_label }}</label>
+            <div class="rb-input-wrap">
+              <input
+                id="TODOIST_TOKEN"
+                name="TODOIST_TOKEN"
+                class="rb-input is-mono has-action"
+                type="password"
+                value="{{ settings.TODOIST_TOKEN }}"
+                placeholder="{{ tr.todoist_token_placeholder }}"
+                autocomplete="off"
+              >
+              <button
+                type="button"
+                class="rb-icon-btn rb-input-action"
+                data-toggle-secret="TODOIST_TOKEN"
+                aria-label="Toggle token visibility"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div class="rb-help">{{ tr.todoist_token_help }}</div>
+          </div>
+
+          <div class="rb-conn-tile-footer">
+            <span id="todoist-test-status" class="rb-inline-status is-neutral"></span>
+            <button id="test-todoist-btn" type="button" class="rb-btn rb-btn-outlined rb-btn-sm">{{ tr.load_projects }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vikunja connection tile -->
+      <div id="vikunja-conn-tile" class="rb-conn-tile {% if not settings.VIKUNJA_URL or not settings.VIKUNJA_TOKEN %}is-expanded{% endif %}">
+        <div class="rb-conn-tile-head">
+          <div class="rb-conn-tile-info">
+            <span class="rb-service-avatar is-vikunja">VK</span>
+            <div class="rb-conn-tile-text">
+              <div class="rb-conn-tile-title-row">
+                <h3 class="rb-conn-tile-title">{{ tr.vikunja_title }}</h3>
+                <span id="vikunja-conn-badge" class="rb-conn-badge {% if settings.VIKUNJA_URL and settings.VIKUNJA_TOKEN %}is-checking{% else %}is-disconnected{% endif %}">
+                  {% if settings.VIKUNJA_URL and settings.VIKUNJA_TOKEN %}{{ tr.conn_checking }}{% else %}{{ tr.conn_not_configured }}{% endif %}
+                </span>
+              </div>
+              <div id="vikunja-conn-summary" class="rb-conn-summary">
+                {% if settings.VIKUNJA_URL and settings.VIKUNJA_TOKEN %}{{ tr.loading_vikunja }}{% else %}{{ tr.conn_not_configured }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <button
+            id="vikunja-toggle-btn"
+            type="button"
+            class="rb-btn rb-btn-outlined rb-btn-sm"
+            aria-expanded="{% if not settings.VIKUNJA_URL or not settings.VIKUNJA_TOKEN %}true{% else %}false{% endif %}"
+          >
+            {% if not settings.VIKUNJA_URL or not settings.VIKUNJA_TOKEN %}{{ tr.btn_done }}{% else %}{{ tr.btn_configure }}{% endif %}
+          </button>
+        </div>
+
+        <div class="rb-conn-tile-body">
+          <div class="rb-field">
+            <label class="rb-label" for="VIKUNJA_URL">{{ tr.vikunja_url_label }}</label>
+            <input
+              id="VIKUNJA_URL"
+              name="VIKUNJA_URL"
+              class="rb-input is-mono"
+              type="url"
+              value="{{ settings.VIKUNJA_URL }}"
+              placeholder="https://tasks.example.com"
+              autocomplete="off"
+            >
+            <div class="rb-help">{{ tr.vikunja_url_help }}</div>
+          </div>
+
+          <div class="rb-field">
+            <label class="rb-label" for="VIKUNJA_TOKEN">{{ tr.vikunja_token_label }}</label>
+            <div class="rb-input-wrap">
+              <input
+                id="VIKUNJA_TOKEN"
+                name="VIKUNJA_TOKEN"
+                class="rb-input is-mono has-action"
+                type="password"
+                value="{{ settings.VIKUNJA_TOKEN }}"
+                placeholder="tk_..."
+                autocomplete="off"
+              >
+              <button
+                type="button"
+                class="rb-icon-btn rb-input-action"
+                data-toggle-secret="VIKUNJA_TOKEN"
+                aria-label="Toggle token visibility"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div class="rb-help">{{ tr.vikunja_token_help }}</div>
+          </div>
+
+          <div class="rb-conn-tile-footer">
+            <span id="vikunja-test-status" class="rb-inline-status is-neutral"></span>
+            <button id="test-vikunja-btn" type="button" class="rb-btn rb-btn-outlined rb-btn-sm">{{ tr.load_projects }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Card 2: Project Mapping -->
+  <section id="project-mapping" class="rb-panel rb-config-section">
+    <div class="rb-panel-header">
+      <div class="rb-panel-title-group">
+        <span class="rb-service-avatar is-interval">1:1</span>
+        <div>
+          <h2 class="rb-section-title">{{ tr.mapping_title }}</h2>
+          <div class="rb-meta">{{ tr.mapping_sub }}</div>
+        </div>
+      </div>
+      <span id="mirror-mode-badge" class="rb-badge {% if settings.MIRROR_ALL_PROJECTS %}is-active{% else %}is-archived{% endif %}">
+        {{ tr.mirror_badge_all if settings.MIRROR_ALL_PROJECTS else tr.mirror_badge_custom }}
+      </span>
+    </div>
+
+    <!-- Hidden checkbox preserved for clean form state semantics -->
+    <input
+      id="MIRROR_ALL_PROJECTS"
+      name="MIRROR_ALL_PROJECTS"
+      type="checkbox"
+      hidden
+      {% if settings.MIRROR_ALL_PROJECTS %}checked{% endif %}
+    >
+
+    <div>
+      <div class="rb-segmented" role="tablist" aria-label="{{ tr.mapping_title }}">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="{% if settings.MIRROR_ALL_PROJECTS %}true{% else %}false{% endif %}"
+          class="rb-segmented-btn {% if settings.MIRROR_ALL_PROJECTS %}is-active{% endif %}"
+          data-mirror-mode="all"
+        >
+          {{ tr.mapping_seg_all }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="{% if not settings.MIRROR_ALL_PROJECTS %}true{% else %}false{% endif %}"
+          class="rb-segmented-btn {% if not settings.MIRROR_ALL_PROJECTS %}is-active{% endif %}"
+          data-mirror-mode="custom"
+        >
+          {{ tr.mapping_seg_custom }}
+        </button>
+      </div>
+      <div id="mapping-mode-desc" class="rb-help">
+        {{ tr.mapping_all_desc if settings.MIRROR_ALL_PROJECTS else tr.mapping_custom_desc }}
+      </div>
+    </div>
+
+    <!-- Interactive multi-select project chips (only visible in Custom Selection mode) -->
+    <div id="custom-project-pickers" class="rb-custom-pickers {% if not settings.MIRROR_ALL_PROJECTS %}is-visible{% endif %}">
+      <div class="rb-picker-card">
+        <div class="rb-actions">
+          <span class="rb-label" style="margin-bottom:0;">{{ tr.todoist_projects_label }}</span>
+          <div class="rb-actions-group">
+            <span id="todoist-selected-count" class="rb-meta"></span>
+            <button id="todoist-select-all" type="button" class="rb-subchip">{{ tr.select_all }}</button>
+            <button id="todoist-select-none" type="button" class="rb-subchip">{{ tr.select_none }}</button>
+          </div>
+        </div>
+        <div id="todoist-projects" class="rb-project-picker is-visible" style="margin-top:0;" aria-live="polite">
+          <div class="rb-meta">{{ tr.loading_todoist }}</div>
+        </div>
+      </div>
+
+      <div class="rb-picker-card">
+        <div class="rb-actions">
+          <span class="rb-label" style="margin-bottom:0;">{{ tr.vikunja_projects_label }}</span>
+          <div class="rb-actions-group">
+            <span id="vikunja-selected-count" class="rb-meta"></span>
+            <button id="vikunja-select-all" type="button" class="rb-subchip">{{ tr.select_all }}</button>
+            <button id="vikunja-select-none" type="button" class="rb-subchip">{{ tr.select_none }}</button>
+          </div>
+        </div>
+        <div id="vikunja-projects" class="rb-project-picker is-visible" style="margin-top:0;" aria-live="polite">
+          <div class="rb-meta">{{ tr.loading_vikunja }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Sync Preview table -->
+    <div class="rb-preview-wrap">
+      <div class="rb-preview-header">
+        <span class="rb-preview-title">{{ tr.preview_title }}</span>
+        <span id="preview-pair-count" class="rb-meta"></span>
+      </div>
+      <div id="sync-preview-body" class="rb-preview-scroll" aria-live="polite">
+        <div class="rb-preview-empty">{{ tr.preview_loading }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Card 3: Sync Interval -->
+  <section id="sync-interval" class="rb-panel rb-config-section">
+    <div class="rb-panel-header">
+      <div class="rb-panel-title-group">
+        <span class="rb-service-avatar is-interval" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </span>
+        <div>
+          <h2 class="rb-section-title">{{ tr.interval_title }}</h2>
+          <div class="rb-meta">{{ tr.interval_sub }}</div>
+        </div>
+      </div>
+      <span id="interval-display" class="rb-interval-badge">{{ format_interval_label(settings.SYNC_INTERVAL) }}</span>
+    </div>
+
+    <input id="SYNC_INTERVAL" name="SYNC_INTERVAL" type="hidden" value="{{ settings.SYNC_INTERVAL }}">
+
+    <div>
+      <div class="rb-preset-chips" style="margin-top:0;" role="group" aria-label="{{ tr.interval_presets }}">
+        {% set preset_values = [30, 60, 300, 900, 1800, 3600] %}
+        {% for preset in preset_values %}
+        <button
+          type="button"
+          class="rb-chip {% if settings.SYNC_INTERVAL == preset %}is-selected{% endif %}"
+          data-interval-preset="{{ preset }}"
+        >
+          {{ format_interval_label(preset) }}
+        </button>
+        {% endfor %}
+        <button
+          type="button"
+          id="interval-custom-btn"
+          class="rb-chip {% if settings.SYNC_INTERVAL not in preset_values %}is-selected{% endif %}"
+          data-interval-custom="true"
+        >
+          {{ tr.interval_custom }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Inline custom interval controls -->
+    <div id="custom-interval-box" class="rb-custom-interval-box {% if settings.SYNC_INTERVAL not in preset_values %}is-visible{% endif %}">
+      <div class="rb-custom-interval-row">
+        <label class="rb-label" for="custom-interval-input" style="margin-bottom:0;">{{ tr.interval_custom_label }}</label>
+        <input
+          id="custom-interval-input"
+          class="rb-custom-interval-input"
+          type="number"
+          min="1"
+          max="3600"
+          step="1"
+          inputmode="numeric"
+        >
+        <div class="rb-unit-toggle" role="group" aria-label="Interval unit">
+          <button type="button" class="rb-unit-btn" data-interval-unit="sec">{{ tr.js_sec }}</button>
+          <button type="button" class="rb-unit-btn" data-interval-unit="min">{{ tr.js_min }}</button>
+        </div>
+        <span class="rb-meta">{{ tr.interval_validation_hint }}</span>
+      </div>
+      <div id="custom-interval-error" class="rb-field-error">{{ tr.interval_validation_error }}</div>
+    </div>
+  </section>
+
+  <!-- Card 4: Change Protection & Approval -->
+  <section id="change-protection" class="rb-panel rb-config-section">
+    <div class="rb-panel-header">
+      <div class="rb-panel-title-group">
+        <span class="rb-service-avatar is-todoist" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </span>
+        <div>
+          <h2 class="rb-section-title">{{ tr.approval_title }}</h2>
+          <div class="rb-meta">{{ tr.approval_sub }}</div>
+        </div>
+      </div>
+      <span id="approval-mode-badge" class="rb-badge {% if settings.APPROVAL_ENABLED %}is-active{% else %}is-archived{% endif %}">
+        {% if settings.APPROVAL_ENABLED %}{{ tr.js_approval_active_prefix }}{{ settings.APPROVAL_THRESHOLD }}{{ tr.js_approval_active_suffix }}{% else %}{{ tr.js_deactivated }}{% endif %}
+      </span>
+    </div>
+
+    <label class="rb-checkbox-row">
+      <input
+        id="APPROVAL_ENABLED"
+        name="APPROVAL_ENABLED"
+        class="rb-checkbox"
+        type="checkbox"
+        {% if settings.APPROVAL_ENABLED %}checked{% endif %}
+      >
+      <span>
+        <strong>{{ tr.approval_checkbox }}</strong> {{ tr.approval_checkbox_desc }}
+      </span>
+    </label>
+
+    <div id="approval-settings-grid" class="rb-grid-2 rb-approval-settings {% if not settings.APPROVAL_ENABLED %}is-disabled{% endif %}">
+      <!-- Left column: inline threshold + target inbox segmented control -->
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="rb-field">
+          <label class="rb-label" for="APPROVAL_THRESHOLD">{{ tr.approval_threshold_label }}</label>
+          <div class="rb-inline-threshold">
+            <span>{{ tr.approval_inline_before }}</span>
+            <input
+              id="APPROVAL_THRESHOLD"
+              name="APPROVAL_THRESHOLD"
+              class="rb-inline-number"
+              type="number"
+              min="1"
+              max="1000"
+              value="{{ settings.APPROVAL_THRESHOLD }}"
+              {% if not settings.APPROVAL_ENABLED %}disabled{% endif %}
+            >
+            <span>{{ tr.approval_inline_after }}</span>
+          </div>
+          <div class="rb-help">{{ tr.approval_threshold_help }}</div>
+        </div>
+
+        <div class="rb-field">
+          <div class="rb-label">{{ tr.approval_target_label }}</div>
+          <div class="rb-segmented" role="radiogroup" aria-label="{{ tr.approval_target_label }}">
+            {% for val, lbl in [('todoist', tr.inbox_todoist_short), ('both', tr.inbox_both_short), ('vikunja', tr.inbox_vikunja_short)] %}
+            <button
+              type="button"
+              role="radio"
+              aria-checked="{% if settings.APPROVAL_INBOX_TARGET == val %}true{% else %}false{% endif %}"
+              class="rb-segmented-btn {% if settings.APPROVAL_INBOX_TARGET == val %}is-active{% endif %}"
+              data-inbox-target="{{ val }}"
+              {% if not settings.APPROVAL_ENABLED %}disabled{% endif %}
+            >
+              {{ lbl }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: Web UI base URL + inline current URL action + LAN warning -->
+      <div class="rb-field">
+        <label class="rb-label" for="WEB_BASE_URL">{{ tr.approval_url_label }}</label>
+        <div class="rb-url-input-group">
+          <input
+            id="WEB_BASE_URL"
+            name="WEB_BASE_URL"
+            class="rb-input is-mono"
+            type="url"
+            value="{{ settings.WEB_BASE_URL }}"
+            placeholder="http://localhost:8180"
+            autocomplete="off"
+            {% if not settings.APPROVAL_ENABLED %}disabled{% endif %}
+          >
+          <button
+            id="use-current-url-btn"
+            type="button"
+            class="rb-btn rb-btn-outlined"
+            {% if not settings.APPROVAL_ENABLED %}disabled{% endif %}
+          >
+            {{ tr.btn_use_current_url }}
+          </button>
+        </div>
+        <div class="rb-help">{{ tr.approval_url_help }}</div>
+        <div id="lan-url-warning" class="rb-inline-warning" role="status">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>{{ tr.approval_lan_warning }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sticky Save Footer Bar -->
+  <div id="sticky-save-bar" class="rb-sticky-save-bar">
+    <div class="rb-actions">
+      <label class="rb-checkbox-row">
+        <input id="trigger-sync-checkbox" class="rb-checkbox" type="checkbox" checked>
+        <span>{{ tr.trigger_after_save }}</span>
+      </label>
+
+      <div class="rb-actions-group">
+        <span id="dirty-pill" class="rb-dirty-pill">{{ tr.unsaved_changes }}</span>
+        <button id="reset-btn" type="button" class="rb-btn rb-btn-outlined" disabled>{{ tr.btn_reset }}</button>
+        <button id="save-btn" type="submit" class="rb-btn rb-btn-primary">{{ tr.btn_save }}</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  "use strict";
+
+  const MIN_INTERVAL = {{ min_interval }};
+  const MAX_INTERVAL = {{ max_interval }};
+  const PRESET_INTERVALS = [30, 60, 300, 900, 1800, 3600];
+
+  const form = document.getElementById("config-form");
+  const todoistTokenInput = document.getElementById("TODOIST_TOKEN");
+  const vikunjaUrlInput = document.getElementById("VIKUNJA_URL");
+  const vikunjaTokenInput = document.getElementById("VIKUNJA_TOKEN");
+
+  const todoistTile = document.getElementById("todoist-conn-tile");
+  const vikunjaTile = document.getElementById("vikunja-conn-tile");
+  const todoistToggleBtn = document.getElementById("todoist-toggle-btn");
+  const vikunjaToggleBtn = document.getElementById("vikunja-toggle-btn");
+  const todoistConnBadge = document.getElementById("todoist-conn-badge");
+  const vikunjaConnBadge = document.getElementById("vikunja-conn-badge");
+  const todoistConnSummary = document.getElementById("todoist-conn-summary");
+  const vikunjaConnSummary = document.getElementById("vikunja-conn-summary");
+  const testTodoistBtn = document.getElementById("test-todoist-btn");
+  const testVikunjaBtn = document.getElementById("test-vikunja-btn");
+  const todoistStatus = document.getElementById("todoist-test-status");
+  const vikunjaStatus = document.getElementById("vikunja-test-status");
+
+  const mirrorCheckbox = document.getElementById("MIRROR_ALL_PROJECTS");
+  const mirrorBadge = document.getElementById("mirror-mode-badge");
+  const mirrorSegBtns = document.querySelectorAll("[data-mirror-mode]");
+  const mappingModeDesc = document.getElementById("mapping-mode-desc");
+  const customPickersWrap = document.getElementById("custom-project-pickers");
+  const previewPairCount = document.getElementById("preview-pair-count");
+  const previewBody = document.getElementById("sync-preview-body");
+
+  const intervalHiddenInput = document.getElementById("SYNC_INTERVAL");
+  const intervalDisplay = document.getElementById("interval-display");
+  const presetBtns = document.querySelectorAll("[data-interval-preset]");
+  const customIntervalBtn = document.getElementById("interval-custom-btn");
+  const customIntervalBox = document.getElementById("custom-interval-box");
+  const customIntervalInput = document.getElementById("custom-interval-input");
+  const customIntervalError = document.getElementById("custom-interval-error");
+  const unitBtns = document.querySelectorAll("[data-interval-unit]");
+
+  const approvalCheckbox = document.getElementById("APPROVAL_ENABLED");
+  const approvalSettingsGrid = document.getElementById("approval-settings-grid");
+  const approvalThresholdInput = document.getElementById("APPROVAL_THRESHOLD");
+  const webBaseUrlInput = document.getElementById("WEB_BASE_URL");
+  const useCurrentUrlBtn = document.getElementById("use-current-url-btn");
+  const lanUrlWarning = document.getElementById("lan-url-warning");
+  const approvalBadge = document.getElementById("approval-mode-badge");
+  const inboxTargetBtns = document.querySelectorAll("[data-inbox-target]");
+
+  const stickySaveBar = document.getElementById("sticky-save-bar");
+  const saveBtn = document.getElementById("save-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const lastSavedMeta = document.getElementById("last-saved-meta");
+
+  let todoistProjects = [];
+  let vikunjaProjects = [];
+  let todoistLoadedOnce = false;
+  let vikunjaLoadedOnce = false;
+  let todoistConnected = false;
+  let vikunjaConnected = false;
+
+  let selectedTodoistIds = new Set({{ settings.TODOIST_PROJECT_IDS|tojson }});
+  let selectedVikunjaIds = new Set({{ settings.VIKUNJA_PROJECT_IDS|tojson }});
+  let selectedInboxTarget = {{ settings.APPROVAL_INBOX_TARGET|tojson }};
+  let customIntervalMode = false;
+  let customIntervalUnit = "min";
+  let customIntervalValid = true;
+
+  // -------------------------------------------------------------------------
+  // 1. Human-readable local timestamp formatting with raw ISO tooltip
+  // -------------------------------------------------------------------------
+  function formatLocalSavedTimestamp(isoStr) {
+    if (!isoStr) return "";
+    const dt = new Date(isoStr);
+    if (Number.isNaN(dt.getTime())) return isoStr;
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterdayStart = new Date(todayStart.getTime() - 86400000);
+    const targetDay = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+
+    const locale = window.RB_LANG === "en" ? "en-US" : "de-DE";
+    const timeStr = dt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
+
+    if (targetDay.getTime() === todayStart.getTime()) {
+      return window.rbT("time_today", "Today") + ", " + timeStr;
+    }
+    if (targetDay.getTime() === yesterdayStart.getTime()) {
+      return window.rbT("time_yesterday", "Yesterday") + ", " + timeStr;
+    }
+    const dateStr = dt.toLocaleDateString(locale, { month: "short", day: "numeric" });
+    return dateStr + ", " + timeStr;
+  }
+
+  function renderLastSaved(isoStr) {
+    if (!lastSavedMeta) return;
+    if (!isoStr) {
+      lastSavedMeta.textContent = window.rbT("config_never_saved");
+      return;
+    }
+    lastSavedMeta.innerHTML = "";
+    lastSavedMeta.appendChild(document.createTextNode(window.rbT("config_last_saved") + " "));
+    const span = document.createElement("span");
+    span.id = "last-saved-value";
+    span.className = "rb-saved-timestamp";
+    span.setAttribute("data-iso", isoStr);
+    span.setAttribute("title", isoStr);
+    span.textContent = formatLocalSavedTimestamp(isoStr);
+    lastSavedMeta.appendChild(span);
+  }
+
+  const initialSavedEl = document.getElementById("last-saved-value");
+  if (initialSavedEl && initialSavedEl.getAttribute("data-iso")) {
+    renderLastSaved(initialSavedEl.getAttribute("data-iso"));
+  }
+
+  // -------------------------------------------------------------------------
+  // 2. Smooth Quick-Jump Navigation & IntersectionObserver Scroll-Spy
+  // -------------------------------------------------------------------------
+  const sectionIds = ["connections", "project-mapping", "sync-interval", "change-protection"];
+  const sectionEls = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+  const jumpTargets = document.querySelectorAll("[data-jump-target]");
+
+  function setActiveSection(activeId) {
+    jumpTargets.forEach((link) => {
+      link.classList.toggle("is-active", link.getAttribute("data-jump-target") === activeId);
+    });
+  }
+
+  jumpTargets.forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const targetId = link.getAttribute("data-jump-target");
+      const targetEl = document.getElementById(targetId);
+      if (!targetEl) return;
+      e.preventDefault();
+      setActiveSection(targetId);
+      targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", "#" + targetId);
+      }
+    });
+  });
+
+  if ("IntersectionObserver" in window && sectionEls.length) {
+    const visibleRatios = new Map();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          visibleRatios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        });
+        let bestId = null;
+        let bestScore = 0;
+        for (const id of sectionIds) {
+          const score = visibleRatios.get(id) || 0;
+          if (score > bestScore) {
+            bestScore = score;
+            bestId = id;
+          }
+        }
+        if (bestId) {
+          setActiveSection(bestId);
+        }
+      },
+      {
+        rootMargin: "-84px 0px -48% 0px",
+        threshold: [0, 0.15, 0.35, 0.6, 1],
+      }
+    );
+    sectionEls.forEach((el) => observer.observe(el));
+
+    // Ensure top/bottom extremes always highlight the first/last card cleanly
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (window.scrollY < 40) {
+          setActiveSection(sectionIds[0]);
+        } else if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+          setActiveSection(sectionIds[sectionIds.length - 1]);
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. Dirty Form State & Sticky Save Bar
+  // -------------------------------------------------------------------------
+  function sortedList(iterable) {
+    return Array.from(iterable).map(String).sort();
+  }
+
+  function buildCurrentSnapshot() {
+    return {
+      TODOIST_TOKEN: todoistTokenInput.value,
+      TODOIST_PROJECT_IDS: mirrorCheckbox.checked ? [] : sortedList(selectedTodoistIds),
+      VIKUNJA_URL: vikunjaUrlInput.value,
+      VIKUNJA_TOKEN: vikunjaTokenInput.value,
+      VIKUNJA_PROJECT_IDS: mirrorCheckbox.checked ? [] : sortedList(selectedVikunjaIds),
+      MIRROR_ALL_PROJECTS: mirrorCheckbox.checked,
+      APPROVAL_ENABLED: approvalCheckbox.checked,
+      APPROVAL_THRESHOLD: Math.max(1, Number(approvalThresholdInput.value) || 5),
+      APPROVAL_INBOX_TARGET: selectedInboxTarget,
+      WEB_BASE_URL: webBaseUrlInput.value,
+      SYNC_INTERVAL: Number(intervalHiddenInput.value) || 300,
+    };
+  }
+
+  let initialSnapshot = {
+    TODOIST_TOKEN: todoistTokenInput.value,
+    TODOIST_PROJECT_IDS: mirrorCheckbox.checked ? [] : sortedList(selectedTodoistIds),
+    VIKUNJA_URL: vikunjaUrlInput.value,
+    VIKUNJA_TOKEN: vikunjaTokenInput.value,
+    VIKUNJA_PROJECT_IDS: mirrorCheckbox.checked ? [] : sortedList(selectedVikunjaIds),
+    MIRROR_ALL_PROJECTS: mirrorCheckbox.checked,
+    APPROVAL_ENABLED: approvalCheckbox.checked,
+    APPROVAL_THRESHOLD: Math.max(1, Number(approvalThresholdInput.value) || 5),
+    APPROVAL_INBOX_TARGET: selectedInboxTarget,
+    WEB_BASE_URL: webBaseUrlInput.value,
+    SYNC_INTERVAL: Number(intervalHiddenInput.value) || 300,
+  };
+
+  function isFormDirty() {
+    return JSON.stringify(buildCurrentSnapshot()) !== JSON.stringify(initialSnapshot);
+  }
+
+  function updateDirtyState() {
+    const dirty = isFormDirty();
+    stickySaveBar.classList.toggle("is-dirty", dirty);
+    saveBtn.classList.toggle("is-dirty", dirty);
+    resetBtn.disabled = !dirty;
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. Card 1: Collapsible Connection Tiles
+  // -------------------------------------------------------------------------
+  function setTileExpanded(tile, toggleBtn, expanded) {
+    tile.classList.toggle("is-expanded", expanded);
+    toggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+    toggleBtn.textContent = expanded ? window.rbT("btn_done", "Done") : window.rbT("btn_configure", "Configure");
+  }
+
+  todoistToggleBtn.addEventListener("click", () => {
+    setTileExpanded(todoistTile, todoistToggleBtn, !todoistTile.classList.contains("is-expanded"));
+  });
+
+  vikunjaToggleBtn.addEventListener("click", () => {
+    setTileExpanded(vikunjaTile, vikunjaToggleBtn, !vikunjaTile.classList.contains("is-expanded"));
+  });
+
+  // Toggle secret input visibility
+  document.querySelectorAll("[data-toggle-secret]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.getAttribute("data-toggle-secret"));
+      if (!target) return;
+      target.type = target.type === "password" ? "text" : "password";
+    });
+  });
+
+  function extractHostname(rawUrl) {
+    const cleaned = (rawUrl || "").trim();
+    if (!cleaned) return "";
+    try {
+      return new URL(cleaned).host || cleaned;
+    } catch (_err) {
+      return cleaned.replace(/^https?:\/\//i, "").split("/")[0];
+    }
+  }
+
+  function updateTodoistTileStatus(state, count, errorMsg) {
+    todoistConnBadge.className = "rb-conn-badge";
+    if (state === "connected") {
+      todoistConnBadge.classList.add("is-connected");
+      todoistConnBadge.textContent = window.rbT("js_connected") + " (" + count + ")";
+      const tpl = count === 1 ? window.rbT("conn_todoist_summary_one") : window.rbT("conn_todoist_summary");
+      todoistConnSummary.textContent = tpl.replace("{n}", String(count));
+    } else if (state === "checking") {
+      todoistConnBadge.classList.add("is-checking");
+      todoistConnBadge.textContent = window.rbT("conn_checking");
+      todoistConnSummary.textContent = window.rbT("loading_todoist");
+    } else if (state === "unconfigured") {
+      todoistConnBadge.classList.add("is-disconnected");
+      todoistConnBadge.textContent = window.rbT("conn_not_configured");
+      todoistConnSummary.textContent = window.rbT("js_todoist_empty_hint");
+    } else {
+      todoistConnBadge.classList.add("is-disconnected");
+      todoistConnBadge.textContent = window.rbT("conn_disconnected");
+      todoistConnSummary.textContent = errorMsg || window.rbT("js_conn_error");
+    }
+  }
+
+  function updateVikunjaTileStatus(state, count, errorMsg) {
+    vikunjaConnBadge.className = "rb-conn-badge";
+    const host = extractHostname(vikunjaUrlInput.value);
+    if (state === "connected") {
+      vikunjaConnBadge.classList.add("is-connected");
+      vikunjaConnBadge.textContent = window.rbT("js_connected") + " (" + count + ")";
+      const projLabel = (count === 1 ? window.rbT("conn_vikunja_projects_one") : window.rbT("conn_vikunja_projects")).replace("{n}", String(count));
+      vikunjaConnSummary.textContent = host ? host + " · " + projLabel : projLabel;
+    } else if (state === "checking") {
+      vikunjaConnBadge.classList.add("is-checking");
+      vikunjaConnBadge.textContent = window.rbT("conn_checking");
+      vikunjaConnSummary.textContent = host || window.rbT("loading_vikunja");
+    } else if (state === "unconfigured") {
+      vikunjaConnBadge.classList.add("is-disconnected");
+      vikunjaConnBadge.textContent = window.rbT("conn_not_configured");
+      vikunjaConnSummary.textContent = window.rbT("js_vikunja_empty_hint");
+    } else {
+      vikunjaConnBadge.classList.add("is-disconnected");
+      vikunjaConnBadge.textContent = window.rbT("conn_disconnected");
+      vikunjaConnSummary.textContent = errorMsg || host || window.rbT("js_conn_error");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 5. Card 2: Project Mapping Segmented Control, Custom Chips & Live Sync Preview
+  // -------------------------------------------------------------------------
+  function computeSyncPreviewRows() {
+    const mirrorAll = mirrorCheckbox.checked;
+    const tList = mirrorAll
+      ? todoistProjects.slice()
+      : todoistProjects.filter((p) => selectedTodoistIds.has(p.id));
+    const vList = mirrorAll
+      ? vikunjaProjects.slice()
+      : vikunjaProjects.filter((p) => selectedVikunjaIds.has(p.id));
+
+    if (!mirrorAll && tList.length === 0 && vList.length === 0) {
+      return { emptyCustom: true, rows: [] };
+    }
+
+    // Direct 1:1 pairing when exactly one project is selected on each side in custom mode
+    if (!mirrorAll && tList.length === 1 && vList.length === 1) {
+      return {
+        emptyCustom: false,
+        rows: [
+          {
+            type: "match",
+            todoistName: tList[0].name,
+            vikunjaName: vList[0].name,
+            isInbox: Boolean(tList[0].is_inbox),
+          },
+        ],
+      };
+    }
+
+    const vByName = new Map();
+    let vInbox = null;
+    vList.forEach((vp) => {
+      const key = (vp.name || "").trim().toLowerCase();
+      if (key && !vByName.has(key)) vByName.set(key, vp);
+      if (key === "inbox" && !vInbox) vInbox = vp;
+    });
+
+    const pairedVIds = new Set();
+    const matchedRows = [];
+    const todoistOnlyRows = [];
+    const vikunjaOnlyRows = [];
+
+    tList.forEach((tp) => {
+      const tKey = (tp.name || "").trim().toLowerCase();
+      let matchedV = null;
+      if (tp.is_inbox && vInbox && !pairedVIds.has(vInbox.id)) {
+        matchedV = vInbox;
+      } else if (tKey && vByName.has(tKey) && !pairedVIds.has(vByName.get(tKey).id)) {
+        matchedV = vByName.get(tKey);
+      }
+
+      if (matchedV) {
+        pairedVIds.add(matchedV.id);
+        matchedRows.push({
+          type: "match",
+          todoistName: tp.name,
+          vikunjaName: matchedV.name,
+          isInbox: Boolean(tp.is_inbox || tKey === "inbox"),
+        });
+      } else {
+        todoistOnlyRows.push({
+          type: "create_vikunja",
+          todoistName: tp.name,
+          vikunjaName: null,
+          isInbox: Boolean(tp.is_inbox),
+        });
+      }
+    });
+
+    vList.forEach((vp) => {
+      if (pairedVIds.has(vp.id)) return;
+      vikunjaOnlyRows.push({
+        type: "create_todoist",
+        todoistName: null,
+        vikunjaName: vp.name,
+        isInbox: (vp.name || "").trim().toLowerCase() === "inbox",
+      });
+    });
+
+    const byName = (a, b) => {
+      if (a.isInbox !== b.isInbox) return a.isInbox ? -1 : 1;
+      const na = (a.todoistName || a.vikunjaName || "").toLowerCase();
+      const nb = (b.todoistName || b.vikunjaName || "").toLowerCase();
+      return na.localeCompare(nb);
+    };
+
+    matchedRows.sort(byName);
+    todoistOnlyRows.sort(byName);
+    vikunjaOnlyRows.sort(byName);
+
+    return {
+      emptyCustom: false,
+      rows: [...matchedRows, ...todoistOnlyRows, ...vikunjaOnlyRows],
+    };
+  }
+
+  function renderLiveSyncPreview() {
+    if (!previewBody) return;
+
+    if (!todoistLoadedOnce && !vikunjaLoadedOnce) {
+      previewPairCount.textContent = "";
+      previewBody.innerHTML = '<div class="rb-preview-empty">' + window.rbT("preview_loading") + "</div>";
+      return;
+    }
+
+    if (!todoistProjects.length && !vikunjaProjects.length) {
+      previewPairCount.textContent = "";
+      previewBody.innerHTML = '<div class="rb-preview-empty">' + window.rbT("preview_empty_connect") + "</div>";
+      return;
+    }
+
+    const preview = computeSyncPreviewRows();
+    if (preview.emptyCustom) {
+      previewPairCount.textContent = "";
+      previewBody.innerHTML = '<div class="rb-preview-empty">' + window.rbT("preview_empty_custom") + "</div>";
+      return;
+    }
+
+    previewPairCount.textContent = window.rbT("preview_pairs_count").replace("{n}", String(preview.rows.length));
+
+    const table = document.createElement("table");
+    table.className = "rb-preview-table";
+
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    [
+      window.rbT("preview_col_todoist"),
+      window.rbT("preview_col_status"),
+      window.rbT("preview_col_vikunja"),
+    ].forEach((colText) => {
+      const th = document.createElement("th");
+      th.textContent = colText;
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    preview.rows.forEach((row) => {
+      const tr = document.createElement("tr");
+
+      // Column 1: Todoist Project
+      const tdLeft = document.createElement("td");
+      if (row.todoistName) {
+        tdLeft.textContent = row.todoistName;
+      } else {
+        tdLeft.className = "rb-auto-create-cell";
+        tdLeft.textContent = window.rbT("preview_auto_create");
+      }
+      tr.appendChild(tdLeft);
+
+      // Column 2: Sync Status Pill
+      const tdMid = document.createElement("td");
+      const pill = document.createElement("span");
+      if (row.type === "match") {
+        pill.className = "rb-sync-pill is-match";
+        pill.textContent = row.todoistName + " ↔ " + row.vikunjaName;
+      } else if (row.type === "create_vikunja") {
+        pill.className = "rb-sync-pill is-create";
+        pill.textContent = row.todoistName + " → " + window.rbT("preview_new_in_vikunja");
+      } else {
+        pill.className = "rb-sync-pill is-create";
+        pill.textContent = window.rbT("preview_new_in_todoist") + " ← " + row.vikunjaName;
+      }
+      tdMid.appendChild(pill);
+      tr.appendChild(tdMid);
+
+      // Column 3: Vikunja Project
+      const tdRight = document.createElement("td");
+      if (row.vikunjaName) {
+        tdRight.textContent = row.vikunjaName;
+      } else {
+        tdRight.className = "rb-auto-create-cell";
+        tdRight.textContent = window.rbT("preview_auto_create");
+      }
+      tr.appendChild(tdRight);
+
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+
+    previewBody.innerHTML = "";
+    previewBody.appendChild(table);
+  }
+
+  function renderProjectMultiselect(side) {
+    const isTodoist = side === "todoist";
+    const box = document.getElementById(isTodoist ? "todoist-projects" : "vikunja-projects");
+    const countEl = document.getElementById(isTodoist ? "todoist-selected-count" : "vikunja-selected-count");
+    const projects = isTodoist ? todoistProjects : vikunjaProjects;
+    const selectedSet = isTodoist ? selectedTodoistIds : selectedVikunjaIds;
+
+    if (!box) return;
+    box.innerHTML = "";
+
+    if (!projects.length) {
+      const msg = document.createElement("div");
+      msg.className = "rb-meta";
+      msg.textContent = isTodoist ? window.rbT("js_todoist_empty_hint") : window.rbT("js_vikunja_empty_hint");
+      box.appendChild(msg);
+      if (countEl) countEl.textContent = "";
+      return;
+    }
+
+    if (countEl) {
+      countEl.textContent =
+        selectedSet.size + " " + window.rbT("js_selected_of") + " " + projects.length + " " + window.rbT("js_chosen");
+    }
+
+    projects.forEach((p) => {
+      const isSelected = selectedSet.has(p.id);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "rb-chip" + (isSelected ? " is-selected" : "");
+      // Render only the project name (never expose internal project IDs)
+      chip.textContent = p.name;
+      chip.addEventListener("click", () => {
+        if (selectedSet.has(p.id)) {
+          selectedSet.delete(p.id);
+        } else {
+          selectedSet.add(p.id);
+        }
+        renderProjectMultiselect(side);
+        renderLiveSyncPreview();
+        updateDirtyState();
+      });
+      box.appendChild(chip);
+    });
+  }
+
+  function updateMirrorModeUI() {
+    const isAll = mirrorCheckbox.checked;
+    mirrorBadge.className = "rb-badge " + (isAll ? "is-active" : "is-archived");
+    mirrorBadge.textContent = isAll ? window.rbT("mirror_badge_all") : window.rbT("mirror_badge_custom");
+    mappingModeDesc.textContent = isAll ? window.rbT("mapping_all_desc") : window.rbT("mapping_custom_desc");
+
+    mirrorSegBtns.forEach((btn) => {
+      const active = (btn.getAttribute("data-mirror-mode") === "all") === isAll;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    customPickersWrap.classList.toggle("is-visible", !isAll);
+    renderProjectMultiselect("todoist");
+    renderProjectMultiselect("vikunja");
+    renderLiveSyncPreview();
+    updateDirtyState();
+  }
+
+  mirrorSegBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wantAll = btn.getAttribute("data-mirror-mode") === "all";
+      if (mirrorCheckbox.checked === wantAll) return;
+      mirrorCheckbox.checked = wantAll;
+      updateMirrorModeUI();
+    });
+  });
+
+  document.getElementById("todoist-select-all").addEventListener("click", () => {
+    mirrorCheckbox.checked = false;
+    selectedTodoistIds = new Set(todoistProjects.map((p) => p.id));
+    updateMirrorModeUI();
+  });
+  document.getElementById("todoist-select-none").addEventListener("click", () => {
+    mirrorCheckbox.checked = false;
+    selectedTodoistIds.clear();
+    updateMirrorModeUI();
+  });
+  document.getElementById("vikunja-select-all").addEventListener("click", () => {
+    mirrorCheckbox.checked = false;
+    selectedVikunjaIds = new Set(vikunjaProjects.map((p) => p.id));
+    updateMirrorModeUI();
+  });
+  document.getElementById("vikunja-select-none").addEventListener("click", () => {
+    mirrorCheckbox.checked = false;
+    selectedVikunjaIds.clear();
+    updateMirrorModeUI();
+  });
+
+  // -------------------------------------------------------------------------
+  // 6. Card 3: Sync Interval Presets & Custom Unit Input
+  // -------------------------------------------------------------------------
+  function setUnitToggleUI(unit) {
+    customIntervalUnit = unit === "sec" ? "sec" : "min";
+    unitBtns.forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute("data-interval-unit") === customIntervalUnit);
+    });
+    customIntervalInput.min = customIntervalUnit === "sec" ? String(MIN_INTERVAL) : "1";
+    customIntervalInput.max = customIntervalUnit === "sec" ? String(MAX_INTERVAL) : String(Math.floor(MAX_INTERVAL / 60));
+  }
+
+  function validateCustomInterval() {
+    if (!customIntervalMode) {
+      customIntervalValid = true;
+      customIntervalInput.classList.remove("is-invalid");
+      customIntervalError.classList.remove("is-visible");
+      return true;
+    }
+    const raw = Number(customIntervalInput.value);
+    const seconds = customIntervalUnit === "min" ? Math.round(raw * 60) : Math.round(raw);
+    const valid = Number.isFinite(raw) && raw > 0 && seconds >= MIN_INTERVAL && seconds <= MAX_INTERVAL;
+    customIntervalValid = valid;
+    customIntervalInput.classList.toggle("is-invalid", !valid);
+    customIntervalError.classList.toggle("is-visible", !valid);
+    if (valid) {
+      intervalHiddenInput.value = String(seconds);
+      intervalDisplay.textContent = window.rbFormatInterval(seconds);
+    }
+    return valid;
+  }
+
+  function applyIntervalValue(seconds, forceCustom) {
+    const clamped = Math.max(MIN_INTERVAL, Math.min(MAX_INTERVAL, Math.round(Number(seconds) || 300)));
+    intervalHiddenInput.value = String(clamped);
+    intervalDisplay.textContent = window.rbFormatInterval(clamped);
+
+    const isPreset = !forceCustom && PRESET_INTERVALS.includes(clamped);
+    customIntervalMode = !isPreset;
+
+    presetBtns.forEach((btn) => {
+      btn.classList.toggle("is-selected", isPreset && Number(btn.getAttribute("data-interval-preset")) === clamped);
+    });
+    customIntervalBtn.classList.toggle("is-selected", customIntervalMode);
+    customIntervalBox.classList.toggle("is-visible", customIntervalMode);
+
+    if (customIntervalMode) {
+      if (clamped >= 60 && clamped % 60 === 0) {
+        setUnitToggleUI("min");
+        customIntervalInput.value = String(clamped / 60);
+      } else {
+        setUnitToggleUI("sec");
+        customIntervalInput.value = String(clamped);
+      }
+      validateCustomInterval();
+    } else {
+      customIntervalValid = true;
+      customIntervalInput.classList.remove("is-invalid");
+      customIntervalError.classList.remove("is-visible");
+    }
+    updateDirtyState();
+  }
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyIntervalValue(Number(btn.getAttribute("data-interval-preset")), false);
+    });
+  });
+
+  customIntervalBtn.addEventListener("click", () => {
+    applyIntervalValue(Number(intervalHiddenInput.value) || 300, true);
+    customIntervalInput.focus();
+  });
+
+  unitBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextUnit = btn.getAttribute("data-interval-unit");
+      if (nextUnit === customIntervalUnit) return;
+      const currentVal = Number(customIntervalInput.value);
+      setUnitToggleUI(nextUnit);
+      if (Number.isFinite(currentVal) && currentVal > 0) {
+        if (nextUnit === "min") {
+          customIntervalInput.value = String(Math.max(1, Math.round(currentVal / 60)));
+        } else {
+          customIntervalInput.value = String(Math.round(currentVal * 60));
+        }
+      }
+      validateCustomInterval();
+      updateDirtyState();
+    });
+  });
+
+  customIntervalInput.addEventListener("input", () => {
+    validateCustomInterval();
+    updateDirtyState();
+  });
+
+  applyIntervalValue(Number(intervalHiddenInput.value) || 300, false);
+
+  // -------------------------------------------------------------------------
+  // 7. Card 4: Change Protection, Target Inbox & Private LAN URL Warning
+  // -------------------------------------------------------------------------
+  function isPrivateOrLocalUrl(rawUrl) {
+    const val = (rawUrl || "").trim();
+    if (!val) return false;
+    try {
+      const host = (new URL(val).hostname || "").toLowerCase();
+      if (!host) return false;
+      if (host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host === "::1" || host === "[::1]" || host.endsWith(".local")) {
+        return true;
+      }
+      if (/^10\./.test(host) || /^192\.168\./.test(host) || /^127\./.test(host)) {
+        return true;
+      }
+      const m172 = host.match(/^172\.(\d+)\./);
+      if (m172) {
+        const oct = Number(m172[1]);
+        if (oct >= 16 && oct <= 31) return true;
+      }
+      return false;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function updateLanWarning() {
+    if (!lanUrlWarning) return;
+    lanUrlWarning.classList.toggle("is-visible", isPrivateOrLocalUrl(webBaseUrlInput.value));
+  }
+
+  function updateApprovalUI() {
+    const enabled = approvalCheckbox.checked;
+    const thr = Math.max(1, Number(approvalThresholdInput.value) || 5);
+    approvalBadge.className = "rb-badge " + (enabled ? "is-active" : "is-archived");
+    approvalBadge.textContent = enabled
+      ? window.rbT("js_approval_active_prefix") + thr + window.rbT("js_approval_active_suffix")
+      : window.rbT("js_deactivated");
+
+    approvalSettingsGrid.classList.toggle("is-disabled", !enabled);
+    approvalThresholdInput.disabled = !enabled;
+    webBaseUrlInput.disabled = !enabled;
+    useCurrentUrlBtn.disabled = !enabled;
+    inboxTargetBtns.forEach((btn) => {
+      btn.disabled = !enabled;
+      const active = btn.getAttribute("data-inbox-target") === selectedInboxTarget;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+
+    updateLanWarning();
+    updateDirtyState();
+  }
+
+  approvalCheckbox.addEventListener("change", updateApprovalUI);
+  approvalThresholdInput.addEventListener("input", updateApprovalUI);
+  webBaseUrlInput.addEventListener("input", () => {
+    updateLanWarning();
+    updateDirtyState();
+  });
+  useCurrentUrlBtn.addEventListener("click", () => {
+    if (window.location.origin) {
+      webBaseUrlInput.value = window.location.origin;
+      updateLanWarning();
+      updateDirtyState();
+    }
+  });
+  inboxTargetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedInboxTarget = btn.getAttribute("data-inbox-target") || "both";
+      updateApprovalUI();
+    });
+  });
+
+  [todoistTokenInput, vikunjaUrlInput, vikunjaTokenInput].forEach((input) => {
+    input.addEventListener("input", updateDirtyState);
+  });
+
+  // -------------------------------------------------------------------------
+  // 8. API Connection Tests & Project Loading
+  // -------------------------------------------------------------------------
+  async function loadTodoistProjects(silent) {
+    const token = todoistTokenInput.value.trim();
+    if (!token) {
+      todoistProjects = [];
+      todoistLoadedOnce = true;
+      todoistConnected = false;
+      updateTodoistTileStatus("unconfigured", 0);
+      setTileExpanded(todoistTile, todoistToggleBtn, true);
+      renderProjectMultiselect("todoist");
+      renderLiveSyncPreview();
+      if (!silent) {
+        todoistStatus.className = "rb-inline-status is-error";
+        todoistStatus.textContent = window.rbT("conn_not_configured");
+      }
+      return;
+    }
+
+    testTodoistBtn.disabled = true;
+    todoistStatus.className = "rb-inline-status is-neutral";
+    todoistStatus.textContent = window.rbT("js_loading");
+    updateTodoistTileStatus("checking", 0);
+
+    try {
+      const resp = await fetch("/api/test/todoist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await resp.json();
+      todoistLoadedOnce = true;
+      if (resp.ok && data.ok) {
+        todoistProjects = data.projects || [];
+        todoistConnected = true;
+        todoistStatus.className = "rb-inline-status is-success";
+        todoistStatus.textContent = window.rbT("js_connected") + " (" + todoistProjects.length + ")";
+        updateTodoistTileStatus("connected", todoistProjects.length);
+        if (silent) {
+          setTileExpanded(todoistTile, todoistToggleBtn, false);
+        }
+      } else {
+        todoistProjects = [];
+        todoistConnected = false;
+        const err = data.error || window.rbT("js_conn_error");
+        todoistStatus.className = "rb-inline-status is-error";
+        todoistStatus.textContent = err;
+        updateTodoistTileStatus("error", 0, err);
+        setTileExpanded(todoistTile, todoistToggleBtn, true);
+      }
+    } catch (_err) {
+      todoistLoadedOnce = true;
+      todoistConnected = false;
+      todoistStatus.className = "rb-inline-status is-error";
+      todoistStatus.textContent = window.rbT("js_conn_error");
+      updateTodoistTileStatus("error", 0, window.rbT("js_conn_error"));
+      setTileExpanded(todoistTile, todoistToggleBtn, true);
+    } finally {
+      testTodoistBtn.disabled = false;
+      renderProjectMultiselect("todoist");
+      renderLiveSyncPreview();
+    }
+  }
+
+  async function loadVikunjaProjects(silent) {
+    const url = vikunjaUrlInput.value.trim();
+    const token = vikunjaTokenInput.value.trim();
+    if (!url || !token) {
+      vikunjaProjects = [];
+      vikunjaLoadedOnce = true;
+      vikunjaConnected = false;
+      updateVikunjaTileStatus("unconfigured", 0);
+      setTileExpanded(vikunjaTile, vikunjaToggleBtn, true);
+      renderProjectMultiselect("vikunja");
+      renderLiveSyncPreview();
+      if (!silent) {
+        vikunjaStatus.className = "rb-inline-status is-error";
+        vikunjaStatus.textContent = window.rbT("conn_not_configured");
+      }
+      return;
+    }
+
+    testVikunjaBtn.disabled = true;
+    vikunjaStatus.className = "rb-inline-status is-neutral";
+    vikunjaStatus.textContent = window.rbT("js_loading");
+    updateVikunjaTileStatus("checking", 0);
+
+    try {
+      const resp = await fetch("/api/test/vikunja", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, token }),
+      });
+      const data = await resp.json();
+      vikunjaLoadedOnce = true;
+      if (resp.ok && data.ok) {
+        vikunjaProjects = data.projects || [];
+        vikunjaConnected = true;
+        vikunjaStatus.className = "rb-inline-status is-success";
+        vikunjaStatus.textContent = window.rbT("js_connected") + " (" + vikunjaProjects.length + ")";
+        updateVikunjaTileStatus("connected", vikunjaProjects.length);
+        if (silent) {
+          setTileExpanded(vikunjaTile, vikunjaToggleBtn, false);
+        }
+      } else {
+        vikunjaProjects = [];
+        vikunjaConnected = false;
+        const err = data.error || window.rbT("js_conn_error");
+        vikunjaStatus.className = "rb-inline-status is-error";
+        vikunjaStatus.textContent = err;
+        updateVikunjaTileStatus("error", 0, err);
+        setTileExpanded(vikunjaTile, vikunjaToggleBtn, true);
+      }
+    } catch (_err) {
+      vikunjaLoadedOnce = true;
+      vikunjaConnected = false;
+      vikunjaStatus.className = "rb-inline-status is-error";
+      vikunjaStatus.textContent = window.rbT("js_conn_error");
+      updateVikunjaTileStatus("error", 0, window.rbT("js_conn_error"));
+      setTileExpanded(vikunjaTile, vikunjaToggleBtn, true);
+    } finally {
+      testVikunjaBtn.disabled = false;
+      renderProjectMultiselect("vikunja");
+      renderLiveSyncPreview();
+    }
+  }
+
+  testTodoistBtn.addEventListener("click", () => loadTodoistProjects(false));
+  testVikunjaBtn.addEventListener("click", () => loadVikunjaProjects(false));
+
+  // -------------------------------------------------------------------------
+  // 9. Reset & Save Handlers
+  // -------------------------------------------------------------------------
+  resetBtn.addEventListener("click", () => {
+    todoistTokenInput.value = initialSnapshot.TODOIST_TOKEN;
+    vikunjaUrlInput.value = initialSnapshot.VIKUNJA_URL;
+    vikunjaTokenInput.value = initialSnapshot.VIKUNJA_TOKEN;
+    selectedTodoistIds = new Set(initialSnapshot.TODOIST_PROJECT_IDS);
+    selectedVikunjaIds = new Set(initialSnapshot.VIKUNJA_PROJECT_IDS);
+    mirrorCheckbox.checked = initialSnapshot.MIRROR_ALL_PROJECTS;
+    approvalCheckbox.checked = initialSnapshot.APPROVAL_ENABLED;
+    approvalThresholdInput.value = initialSnapshot.APPROVAL_THRESHOLD;
+    selectedInboxTarget = initialSnapshot.APPROVAL_INBOX_TARGET;
+    webBaseUrlInput.value = initialSnapshot.WEB_BASE_URL;
+    applyIntervalValue(initialSnapshot.SYNC_INTERVAL, false);
+    updateMirrorModeUI();
+    updateApprovalUI();
+    updateDirtyState();
+    window.rbToast(window.rbT("js_reset_done"));
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!validateCustomInterval()) {
+      document.getElementById("sync-interval").scrollIntoView({ behavior: "smooth", block: "start" });
+      customIntervalInput.focus();
+      window.rbToast(window.rbT("interval_validation_error"), "error");
+      return;
+    }
+
+    saveBtn.disabled = true;
+    const payload = {
+      TODOIST_TOKEN: todoistTokenInput.value,
+      TODOIST_PROJECT_IDS: mirrorCheckbox.checked ? [] : Array.from(selectedTodoistIds),
+      VIKUNJA_URL: vikunjaUrlInput.value,
+      VIKUNJA_TOKEN: vikunjaTokenInput.value,
+      VIKUNJA_PROJECT_IDS: mirrorCheckbox.checked ? [] : Array.from(selectedVikunjaIds),
+      MIRROR_ALL_PROJECTS: mirrorCheckbox.checked,
+      APPROVAL_ENABLED: approvalCheckbox.checked,
+      APPROVAL_THRESHOLD: Math.max(1, Number(approvalThresholdInput.value) || 5),
+      APPROVAL_INBOX_TARGET: selectedInboxTarget,
+      WEB_BASE_URL: webBaseUrlInput.value.trim(),
+      SYNC_INTERVAL: Number(intervalHiddenInput.value),
+      trigger_sync: document.getElementById("trigger-sync-checkbox").checked,
+    };
+
+    try {
+      const resp = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        window.rbToast(data.error || window.rbT("js_save_failed"), "error");
+        return;
+      }
+
+      selectedTodoistIds = new Set(data.settings.TODOIST_PROJECT_IDS || []);
+      selectedVikunjaIds = new Set(data.settings.VIKUNJA_PROJECT_IDS || []);
+      mirrorCheckbox.checked = Boolean(data.settings.MIRROR_ALL_PROJECTS);
+      approvalCheckbox.checked = Boolean(data.settings.APPROVAL_ENABLED);
+      approvalThresholdInput.value = data.settings.APPROVAL_THRESHOLD;
+      selectedInboxTarget = data.settings.APPROVAL_INBOX_TARGET || "both";
+      webBaseUrlInput.value = data.settings.WEB_BASE_URL || "";
+
+      initialSnapshot = {
+        TODOIST_TOKEN: data.settings.TODOIST_TOKEN,
+        TODOIST_PROJECT_IDS: mirrorCheckbox.checked ? [] : sortedList(selectedTodoistIds),
+        VIKUNJA_URL: data.settings.VIKUNJA_URL,
+        VIKUNJA_TOKEN: data.settings.VIKUNJA_TOKEN,
+        VIKUNJA_PROJECT_IDS: mirrorCheckbox.checked ? [] : sortedList(selectedVikunjaIds),
+        MIRROR_ALL_PROJECTS: mirrorCheckbox.checked,
+        APPROVAL_ENABLED: approvalCheckbox.checked,
+        APPROVAL_THRESHOLD: data.settings.APPROVAL_THRESHOLD,
+        APPROVAL_INBOX_TARGET: selectedInboxTarget,
+        WEB_BASE_URL: webBaseUrlInput.value,
+        SYNC_INTERVAL: data.settings.SYNC_INTERVAL,
+      };
+
+      applyIntervalValue(data.settings.SYNC_INTERVAL, false);
+      updateMirrorModeUI();
+      updateApprovalUI();
+      updateDirtyState();
+
+      if (data.settings.updated_at) {
+        renderLastSaved(data.settings.updated_at);
+      }
+      window.rbToast(window.rbT("js_saved"), "success");
+    } catch (_err) {
+      window.rbToast(window.rbT("js_conn_error"), "error");
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  // Initial UI sync + automatic project loading
+  updateMirrorModeUI();
+  updateApprovalUI();
+  updateDirtyState();
+  loadTodoistProjects(true);
+  loadVikunjaProjects(true);
+})();
+</script>
+{% endblock %}

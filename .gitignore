@@ -1,4 +1,4 @@
-# Umgebungsvariablen / Secrets
+# Environment variables / secrets
 .env
 .env.*
 !.env.example

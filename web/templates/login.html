@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ tr.login_title }} — vik2doist</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='red-broadcast.css') }}">
+</head>
+<body>
+  <div class="rb-login-shell">
+    <div class="rb-login-card">
+      <div class="rb-actions">
+        <div class="rb-brand">
+          <span class="rb-brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"></polyline>
+              <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+              <polyline points="7 23 3 19 7 15"></polyline>
+              <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+          </span>
+          <span>vik2doist</span>
+          <span class="rb-brand-tag">{{ tr.lang_code }}</span>
+        </div>
+
+        <div class="rb-lang-switch" role="group" aria-label="Language">
+          <button type="button" class="rb-lang-btn {% if lang == 'de' %}is-active{% endif %}" data-set-lang="de">DE</button>
+          <button type="button" class="rb-lang-btn {% if lang == 'en' %}is-active{% endif %}" data-set-lang="en">EN</button>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="rb-page-title">{{ tr.login_title }}</h1>
+        <p class="rb-page-subtitle">{{ tr.login_subtitle }}</p>
+      </div>
+
+      {% if error %}
+      <div class="rb-alert is-error">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="rb-field">
+          <label class="rb-label" for="username">{{ tr.login_username }}</label>
+          <input id="username" name="username" class="rb-input" type="text" required autofocus autocomplete="username">
+        </div>
+
+        <div class="rb-field">
+          <label class="rb-label" for="password">{{ tr.login_password }}</label>
+          <input id="password" name="password" class="rb-input" type="password" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="rb-btn rb-btn-primary" style="width:100%; height:40px;">
+          {{ tr.login_submit }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    window.RB_LANG = {{ lang|tojson }};
+    window.RB_I18N = {{ tr|tojson }};
+    window.RB_AUTHED = false;
+  </script>
+  <script src="{{ url_for('static', filename='red-broadcast.js') }}"></script>
+</body>
+</html>

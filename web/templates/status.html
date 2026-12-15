@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tr.nav_status }}{% endblock %}
+{% block search_placeholder %}{{ tr.status_search }}{% endblock %}
+
+{% block chipbar %}
+<div class="rb-chipbar" role="tablist" aria-label="Filter status sections">
+  <button type="button" class="rb-chip is-selected" data-filter-chip="all">{{ tr.chip_all }}</button>
+  <button type="button" class="rb-chip" data-filter-chip="overview">{{ tr.chip_overview }}</button>
+  <button type="button" class="rb-chip" data-filter-chip="logs">{{ tr.chip_logs }}</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="rb-page-header">
+  <div>
+    <h1 class="rb-page-title">{{ tr.status_title }}</h1>
+    <p class="rb-page-subtitle">{{ tr.status_subtitle }}</p>
+  </div>
+  <div class="rb-actions-group">
+    <button id="status-refresh-btn" type="button" class="rb-btn rb-btn-outlined">{{ tr.btn_refresh }}</button>
+    <button id="status-sync-btn" type="button" class="rb-btn rb-btn-primary">{{ tr.sync_now }}</button>
+  </div>
+</div>
+
+<section class="rb-panel" data-section-group="overview">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.status_live_title }}</h2>
+      <div id="status-last-sync" class="rb-meta">
+        {{ tr.status_last_sync }} <span class="rb-mono" style="font-size:12px;">{{ status.last_sync_at or '—' }}</span>
+      </div>
+    </div>
+    <span id="status-state-pill" class="rb-live-badge {% if status.state == 'ok' %}is-ok{% elif status.state == 'running' %}is-running{% elif status.state == 'error' %}is-error{% elif status.state in ('unconfigured', 'pending_approval', 'blocked') %}is-warning{% endif %}">
+      <span class="rb-live-dot"></span>
+      <span id="status-state-text">{{ (status.state or 'idle')|upper }}</span>
+    </span>
+  </div>
+
+  <div id="status-error-box" class="rb-alert is-error" {% if not status.last_error %}style="display:none;"{% endif %}>
+    <strong>{{ tr.status_last_msg }}</strong> <span id="status-error-text">{{ status.last_error or '' }}</span>
+  </div>
+
+  <div class="rb-grid-4">
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.status_todoist_active }}</span>
+      <span id="metric-todoist" class="rb-metric-value">{{ status.todoist_open }}</span>
+    </div>
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.status_vikunja_total }}</span>
+      <span id="metric-vikunja" class="rb-metric-value">{{ status.vikunja_total }}</span>
+    </div>
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.status_mapped_tasks }}</span>
+      <span id="metric-mapped" class="rb-metric-value">{{ stats.mapped_total }}</span>
+    </div>
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.interval_title }}</span>
+      <span id="metric-interval" class="rb-metric-value">{{ format_interval_label(settings.SYNC_INTERVAL) }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="rb-panel" data-section-group="logs">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.status_logs_title }}</h2>
+      <div class="rb-meta">{{ tr.status_logs_sub }}</div>
+    </div>
+    <span class="rb-meta" id="log-count">{{ logs|length }} {{ tr.status_logs_entries }}</span>
+  </div>
+
+  <div id="log-list" class="rb-log-list">
+    {% if logs %}
+      {% for entry in logs %}
+      <div class="rb-log-row">
+        <span class="rb-log-time">{{ entry.created_at }}</span>
+        <span class="rb-log-level is-{{ entry.level }}">{{ entry.level }}</span>
+        <span class="rb-log-msg">{{ entry.message }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="rb-meta">{{ tr.status_logs_empty }}</div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  "use strict";
+
+  async function refreshStatusView() {
+    try {
+      const resp = await fetch("/api/status");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const st = data.status || {};
+      const stats = data.stats || {};
+
+      document.getElementById("metric-todoist").textContent = st.todoist_open ?? 0;
+      document.getElementById("metric-vikunja").textContent = st.vikunja_total ?? 0;
+      document.getElementById("metric-mapped").textContent = stats.mapped_total ?? 0;
+      document.getElementById("metric-interval").textContent = data.sync_interval_label || "—";
+      document.getElementById("status-last-sync").innerHTML =
+        window.rbT("status_last_sync") + ' <span class="rb-mono" style="font-size:12px;">' + (st.last_sync_at || "—") + "</span>";
+
+      const pill = document.getElementById("status-state-pill");
+      const pillText = document.getElementById("status-state-text");
+      pill.classList.remove("is-ok", "is-running", "is-error", "is-warning");
+      if (st.state === "ok") pill.classList.add("is-ok");
+      else if (st.state === "running") pill.classList.add("is-running");
+      else if (st.state === "error") pill.classList.add("is-error");
+      else if (st.state === "unconfigured" || st.state === "pending_approval" || st.state === "blocked") {
+        pill.classList.add("is-warning");
+      }
+      pillText.textContent = (st.state || "idle").toUpperCase();
+
+      const errBox = document.getElementById("status-error-box");
+      const errText = document.getElementById("status-error-text");
+      if (st.last_error) {
+        errText.textContent = st.last_error;
+        errBox.style.display = "";
+      } else {
+        errBox.style.display = "none";
+      }
+
+      const logList = document.getElementById("log-list");
+      const logs = data.logs || [];
+      document.getElementById("log-count").textContent = logs.length + " " + window.rbT("status_logs_entries");
+      logList.innerHTML = "";
+      if (!logs.length) {
+        const empty = document.createElement("div");
+        empty.className = "rb-meta";
+        empty.textContent = window.rbT("status_logs_empty");
+        logList.appendChild(empty);
+      } else {
+        logs.forEach((entry) => {
+          const row = document.createElement("div");
+          row.className = "rb-log-row";
+
+          const timeEl = document.createElement("span");
+          timeEl.className = "rb-log-time";
+          timeEl.textContent = entry.created_at;
+
+          const lvlEl = document.createElement("span");
+          lvlEl.className = "rb-log-level is-" + entry.level;
+          lvlEl.textContent = entry.level;
+
+          const msgEl = document.createElement("span");
+          msgEl.className = "rb-log-msg";
+          msgEl.textContent = entry.message;
+
+          row.append(timeEl, lvlEl, msgEl);
+          logList.appendChild(row);
+        });
+      }
+    } catch (_err) {
+      // Ignore transient poll errors
+    }
+  }
+
+  document.getElementById("status-refresh-btn").addEventListener("click", () => {
+    refreshStatusView();
+    window.rbToast(window.rbT("js_status_refreshed"));
+  });
+
+  document.getElementById("status-sync-btn").addEventListener("click", async () => {
+    const btn = document.getElementById("status-sync-btn");
+    btn.disabled = true;
+    try {
+      const resp = await fetch("/api/sync-now", { method: "POST" });
+      if (resp.ok) {
+        window.rbToast(window.rbT("js_sync_requested"), "success");
+        setTimeout(refreshStatusView, 2500);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  setInterval(refreshStatusView, 10000);
+})();
+</script>
+{% endblock %}

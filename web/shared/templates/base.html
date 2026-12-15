@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}vik2doist{% endblock %} — vik2doist</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='red-broadcast.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header id="rb-topbar" class="rb-topbar">
+    <div class="rb-topbar-left">
+      <button id="rb-sidebar-toggle" class="rb-icon-btn" type="button" aria-label="{{ tr.toggle_menu }}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <a class="rb-brand" href="/">
+        <span class="rb-brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+        </span>
+        <span>vik2doist</span>
+        <span class="rb-brand-tag">{{ tr.lang_code }}</span>
+      </a>
+    </div>
+
+    {% block topbar_search %}
+    <form id="rb-search-form" class="rb-search-wrap" role="search">
+      <input
+        id="rb-search-input"
+        class="rb-search-input"
+        type="search"
+        placeholder="{% block search_placeholder %}{{ tr.search_default }}{% endblock %}"
+        autocomplete="off"
+      >
+      <button class="rb-search-btn" type="submit" aria-label="{{ tr.filter }}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </form>
+    {% endblock %}
+
+    <div class="rb-topbar-right">
+      <div class="rb-lang-switch" role="group" aria-label="Language">
+        <button type="button" class="rb-lang-btn {% if lang == 'de' %}is-active{% endif %}" data-set-lang="de">DE</button>
+        <button type="button" class="rb-lang-btn {% if lang == 'en' %}is-active{% endif %}" data-set-lang="en">EN</button>
+      </div>
+
+      {% if current_user %}
+      <span id="rb-live-badge" class="rb-live-badge">
+        <span class="rb-live-dot"></span>
+        <span id="rb-live-badge-text">{{ tr.state_idle }}</span>
+      </span>
+
+      <button
+        id="rb-sync-now-btn"
+        class="rb-icon-btn"
+        type="button"
+        aria-label="{{ tr.sync_now }}"
+        data-tooltip="{{ tr.sync_now }}"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+      </button>
+
+      <a href="/users" class="rb-user-pill" title="{{ current_user.display_name }}">
+        <span class="rb-user-avatar">{{ current_user.username[:2]|upper }}</span>
+        <span class="rb-user-name">{{ current_user.username }}</span>
+      </a>
+
+      <form method="post" action="/logout" style="margin:0;">
+        <button
+          class="rb-icon-btn"
+          type="submit"
+          aria-label="{{ tr.logout }}"
+          data-tooltip="{{ tr.logout }}"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="rb-shell">
+    <aside class="rb-sidebar" aria-label="Navigation">
+      {% for item in nav_links %}
+      <a
+        class="rb-nav-item {% if item.active %}is-active{% endif %}"
+        href="{{ item.href }}"
+      >
+        {% if item.id == 'overview' %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        {% elif item.id == 'config' %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        {% elif item.id == 'status' %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        {% else %}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        {% endif %}
+        <span class="rb-nav-label">{{ item.label }}</span>
+      </a>
+      {% if item.active %}{% block sidebar_subnav %}{% endblock %}{% endif %}
+      {% endfor %}
+
+      {% if current_user %}
+      <div class="rb-sidebar-divider"></div>
+
+      <div class="rb-sidebar-meta">
+        <div class="rb-sidebar-meta-title">{{ tr.active_interval }}</div>
+        <div id="rb-sidebar-interval" class="rb-sidebar-meta-line">—</div>
+      </div>
+      {% endif %}
+    </aside>
+
+    <main class="rb-main">
+      {% block chipbar %}{% endblock %}
+      <div class="rb-content">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <div id="rb-toast-container" class="rb-toast-container" aria-live="polite"></div>
+
+  <script>
+    window.RB_LANG = {{ lang|tojson }};
+    window.RB_I18N = {{ tr|tojson }};
+    window.RB_AUTHED = {{ (current_user is not none)|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='red-broadcast.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}{% if current_user.role == 'admin' %}{{ tr.users_title }}{% else %}{{ tr.account_title }}{% endif %}{% endblock %}
+{% block search_placeholder %}{{ tr.search_default }}{% endblock %}
+
+{% block content %}
+<div class="rb-page-header">
+  <div>
+    <h1 class="rb-page-title">
+      {% if current_user.role == 'admin' %}{{ tr.users_title }}{% else %}{{ tr.account_title }}{% endif %}
+    </h1>
+    <p class="rb-page-subtitle">
+      {% if current_user.role == 'admin' %}{{ tr.users_subtitle }}{% else %}{{ tr.account_subtitle }}{% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Own account password update -->
+<section class="rb-panel" data-section-group="account">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.account_title }} ({{ current_user.username }})</h2>
+      <div class="rb-meta">{{ tr.account_subtitle }}</div>
+    </div>
+    <span class="rb-badge is-active">{{ tr.users_role_admin if current_user.role == 'admin' else tr.users_role_user }}</span>
+  </div>
+
+  <form id="own-pw-form" class="rb-grid-2" style="align-items:end;">
+    <div class="rb-field">
+      <label class="rb-label" for="current_password">{{ tr.users_password_current }}</label>
+      <input id="current_password" class="rb-input" type="password" required autocomplete="current-password">
+    </div>
+    <div class="rb-field">
+      <label class="rb-label" for="new_own_password">{{ tr.users_password_new }}</label>
+      <input id="new_own_password" class="rb-input" type="password" required minlength="4" autocomplete="new-password">
+    </div>
+    <div class="rb-field rb-field-full">
+      <button type="submit" class="rb-btn rb-btn-primary">{{ tr.users_btn_change_pw }}</button>
+    </div>
+  </form>
+</section>
+
+{% if current_user.role == 'admin' %}
+<!-- Admin: Create new user -->
+<section class="rb-panel" data-section-group="create">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.users_create_title }}</h2>
+      <div class="rb-meta">{{ tr.users_subtitle }}</div>
+    </div>
+  </div>
+
+  <form id="create-user-form" class="rb-grid-2">
+    <div class="rb-field">
+      <label class="rb-label" for="new_username">{{ tr.login_username }}</label>
+      <input id="new_username" class="rb-input" type="text" required minlength="2" autocomplete="off">
+    </div>
+    <div class="rb-field">
+      <label class="rb-label" for="new_display_name">{{ tr.users_display_name }}</label>
+      <input id="new_display_name" class="rb-input" type="text" autocomplete="off">
+    </div>
+    <div class="rb-field">
+      <label class="rb-label" for="new_password">{{ tr.login_password }}</label>
+      <input id="new_password" class="rb-input" type="password" required minlength="4" autocomplete="new-password">
+    </div>
+    <div class="rb-field">
+      <label class="rb-label" for="new_role">{{ tr.users_role }}</label>
+      <select id="new_role" class="rb-select">
+        <option value="user">{{ tr.users_role_user }}</option>
+        <option value="admin">{{ tr.users_role_admin }}</option>
+      </select>
+    </div>
+    <div class="rb-field rb-field-full">
+      <button type="submit" class="rb-btn rb-btn-primary">{{ tr.users_btn_create }}</button>
+    </div>
+  </form>
+</section>
+
+<!-- Admin: Registered users list -->
+<section class="rb-panel" data-section-group="list">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.users_list_title }}</h2>
+    </div>
+    <span class="rb-meta">{{ users|length }}</span>
+  </div>
+
+  <div id="users-list" class="rb-project-list">
+    {% for u in users %}
+    <div class="rb-user-row" data-user-id="{{ u.id }}">
+      <div class="rb-user-row-info">
+        <span class="rb-user-avatar">{{ u.username[:2]|upper }}</span>
+        <div>
+          <div style="font-weight:500; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span>{{ u.display_name }}</span>
+            <span class="rb-meta">(@{{ u.username }})</span>
+            {% if u.id == current_user.id %}
+              <span class="rb-badge is-active">{{ tr.users_self_badge }}</span>
+            {% endif %}
+            <span class="rb-badge {% if u.is_active %}is-active{% else %}is-archived{% endif %}">
+              {{ tr.users_state_active if u.is_active else tr.users_state_inactive }}
+            </span>
+            <span class="rb-badge is-archived">
+              {{ tr.users_role_admin if u.role == 'admin' else tr.users_role_user }}
+            </span>
+          </div>
+          <div class="rb-meta">
+            Sync: <strong>{{ u.sync_state|upper }}</strong>
+            &middot; {{ u.mapped_total }} Tasks
+            &middot; {{ format_interval_label(u.sync_interval) }}
+          </div>
+        </div>
+      </div>
+
+      <div class="rb-actions-group">
+        <button type="button" class="rb-btn rb-btn-outlined" data-reset-pw="{{ u.id }}">{{ tr.users_btn_reset_pw }}</button>
+        {% if u.id != current_user.id %}
+        <button type="button" class="rb-btn rb-btn-outlined" data-toggle-active="{{ u.id }}" data-next-active="{{ '0' if u.is_active else '1' }}">
+          {{ tr.users_btn_disable if u.is_active else tr.users_btn_enable }}
+        </button>
+        <button type="button" class="rb-btn rb-btn-accent" data-delete-user="{{ u.id }}">{{ tr.users_btn_delete }}</button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  "use strict";
+
+  const ownForm = document.getElementById("own-pw-form");
+  if (ownForm) {
+    ownForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resp = await fetch("/api/account/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          current_password: document.getElementById("current_password").value,
+          new_password: document.getElementById("new_own_password").value,
+        }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok) {
+        ownForm.reset();
+        window.rbToast(window.rbT("js_saved"), "success");
+      } else {
+        window.rbToast(data.error || window.rbT("js_save_failed"), "error");
+      }
+    });
+  }
+
+  const createForm = document.getElementById("create-user-form");
+  if (createForm) {
+    createForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resp = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("new_username").value,
+          display_name: document.getElementById("new_display_name").value,
+          password: document.getElementById("new_password").value,
+          role: document.getElementById("new_role").value,
+        }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok) {
+        window.location.reload();
+      } else {
+        window.rbToast(data.error || window.rbT("js_save_failed"), "error");
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-reset-pw]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const uid = btn.getAttribute("data-reset-pw");
+      const pw = window.prompt(window.rbT("js_prompt_new_pw"));
+      if (!pw) return;
+      const resp = await fetch("/api/users/" + uid, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pw }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok) {
+        window.rbToast(window.rbT("js_saved"), "success");
+      } else {
+        window.rbToast(data.error || window.rbT("js_save_failed"), "error");
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-toggle-active]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const uid = btn.getAttribute("data-toggle-active");
+      const nextActive = btn.getAttribute("data-next-active") === "1";
+      const resp = await fetch("/api/users/" + uid, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: nextActive }),
+      });
+      if (resp.ok) window.location.reload();
+    });
+  });
+
+  document.querySelectorAll("[data-delete-user]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!window.confirm(window.rbT("js_confirm_delete_user"))) return;
+      const uid = btn.getAttribute("data-delete-user");
+      const resp = await fetch("/api/users/" + uid, { method: "DELETE" });
+      if (resp.ok) window.location.reload();
+    });
+  });
+})();
+</script>
+{% endblock %}

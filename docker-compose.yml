@@ -1,15 +1,53 @@
 services:
   todoist-vikunja-sync:
+    build: .
     image: vik2doist:0.1
     container_name: todoist-vikunja-sync
     restart: unless-stopped
     environment:
-      - TODOIST_TOKEN=${TODOIST_TOKEN}  # API-Token für Todoist
-      - TODOIST_PROJECT_ID=${TODOIST_PROJECT_ID}   # Optional: weglassen für alle Projekte
-      - VIKUNJA_URL=${VIKUNJA_URL}  # URL deiner Vikunja-Instanz
-      - VIKUNJA_TOKEN=${VIKUNJA_TOKEN}  # API-Token für Vikunja
-      - VIKUNJA_PROJECT_ID=${VIKUNJA_PROJECT_ID}            # ID des Zielprojekts in Vikunja
-      - SYNC_INTERVAL=${SYNC_INTERVAL}    
+      - DB_PATH=/data/sync.db
+      # Initial admin account (used only on fresh installation when the database has no users yet)
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin}
+      - ADMIN_DISPLAY_NAME=${ADMIN_DISPLAY_NAME:-Administrator}
+      - ADMIN_LANGUAGE=${ADMIN_LANGUAGE:-de}
+      # Optional initial sync settings seeded for the initial admin user
+      - TODOIST_TOKEN=${TODOIST_TOKEN:-}
+      - TODOIST_PROJECT_ID=${TODOIST_PROJECT_ID:-}
+      - VIKUNJA_URL=${VIKUNJA_URL:-}
+      - VIKUNJA_TOKEN=${VIKUNJA_TOKEN:-}
+      - VIKUNJA_PROJECT_ID=${VIKUNJA_PROJECT_ID:-}
+      - SYNC_INTERVAL=${SYNC_INTERVAL:-300}
+      - FORCE_IPV4=${FORCE_IPV4:-auto}
+      - SECRET_KEY=${SECRET_KEY:-}
+    volumes:
+      - sync-data:/data
+
+  vik2doist-web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    image: vik2doist-web:0.1
+    container_name: vik2doist-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8180}:8080"
+    environment:
+      - DB_PATH=/data/sync.db
+      # Initial admin account (used only on fresh installation when the database has no users yet)
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin}
+      - ADMIN_DISPLAY_NAME=${ADMIN_DISPLAY_NAME:-Administrator}
+      - ADMIN_LANGUAGE=${ADMIN_LANGUAGE:-de}
+      # Optional initial sync settings seeded for the initial admin user
+      - TODOIST_TOKEN=${TODOIST_TOKEN:-}
+      - TODOIST_PROJECT_ID=${TODOIST_PROJECT_ID:-}
+      - VIKUNJA_URL=${VIKUNJA_URL:-}
+      - VIKUNJA_TOKEN=${VIKUNJA_TOKEN:-}
+      - VIKUNJA_PROJECT_ID=${VIKUNJA_PROJECT_ID:-}
+      - SYNC_INTERVAL=${SYNC_INTERVAL:-300}
+      - FORCE_IPV4=${FORCE_IPV4:-auto}
+      - SECRET_KEY=${SECRET_KEY:-}
     volumes:
       - sync-data:/data
 

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tr.approval_page_title }}{% endblock %}
+{% block search_placeholder %}{{ tr.search_default }}{% endblock %}
+
+{% block content %}
+{% if not approval %}
+<div class="rb-panel">
+  <h1 class="rb-page-title">{{ tr.approval_not_found }}</h1>
+  <p class="rb-page-subtitle">{{ tr.approval_not_found_desc }}</p>
+  <div>
+    <a href="/" class="rb-btn rb-btn-primary" style="text-decoration:none;">{{ tr.btn_back_overview }}</a>
+  </div>
+</div>
+{% else %}
+{% set ops = approval.operations %}
+{% set ns = namespace(created=0, updated=0, completed=0, deleted=0, projects=0) %}
+{% for op in ops %}
+  {% if op.action == 'created' %}{% set ns.created = ns.created + 1 %}
+  {% elif op.action == 'updated' %}{% set ns.updated = ns.updated + 1 %}
+  {% elif op.action in ('completed', 'reopened') %}{% set ns.completed = ns.completed + 1 %}
+  {% elif op.action == 'deleted' %}{% set ns.deleted = ns.deleted + 1 %}
+  {% elif op.action == 'project' %}{% set ns.projects = ns.projects + 1 %}
+  {% endif %}
+{% endfor %}
+
+<div class="rb-page-header">
+  <div>
+    <h1 class="rb-page-title">{{ tr.approval_page_title }}</h1>
+    <p class="rb-page-subtitle">
+      {{ tr.approval_created_at }} <span class="rb-mono" style="font-size:12px;">{{ approval.created_at }}</span>
+      &middot; {{ approval.change_count }} {{ tr.approval_detected }}
+    </p>
+  </div>
+  <span id="approval-status-badge" class="rb-live-badge {% if approval.status in ('approved', 'executed') %}is-ok{% elif approval.status == 'rejected' %}is-error{% elif approval.status == 'pending' %}is-warning{% endif %}">
+    <span class="rb-live-dot"></span>
+    <span id="approval-status-text">
+      {% if approval.status == 'pending' %}{{ tr.approval_status_pending }}
+      {% elif approval.status == 'approved' %}{{ tr.approval_status_approved }}
+      {% elif approval.status == 'executed' %}{{ tr.approval_status_executed }}
+      {% elif approval.status == 'rejected' %}{{ tr.approval_status_rejected }}
+      {% else %}{{ tr.approval_status_expired }}{% endif %}
+    </span>
+  </span>
+</div>
+
+<!-- Decision panel -->
+<section class="rb-panel">
+  <div class="rb-grid-4">
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.approval_planned }}</span>
+      <span class="rb-metric-value">{{ approval.change_count }}</span>
+    </div>
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.approval_new_created }}</span>
+      <span class="rb-metric-value">{{ ns.created + ns.projects }}</span>
+      <span class="rb-metric-sub">{{ ns.created }} Tasks &middot; {{ ns.projects }} {{ tr.kpi_projects_word }}</span>
+    </div>
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.approval_updated_status }}</span>
+      <span class="rb-metric-value">{{ ns.updated + ns.completed }}</span>
+      <span class="rb-metric-sub">{{ ns.updated }} Details &middot; {{ ns.completed }} Status</span>
+    </div>
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.approval_deleted }}</span>
+      <span class="rb-metric-value" {% if ns.deleted > 0 %}style="color: var(--rb-error);"{% endif %}>{{ ns.deleted }}</span>
+    </div>
+  </div>
+
+  <div id="decision-feedback" class="rb-alert {% if approval.status == 'rejected' %}is-error{% elif approval.status == 'pending' %}is-warning{% endif %}" {% if approval.status == 'executed' %}style="display:none;"{% endif %}>
+    {% if approval.status == 'pending' %}{{ tr.approval_msg_pending }}
+    {% elif approval.status == 'rejected' %}{{ tr.approval_msg_rejected }}
+    {% elif approval.status == 'approved' %}{{ tr.approval_msg_approved }}
+    {% elif approval.status == 'expired' %}{{ tr.approval_msg_expired }}{% endif %}
+  </div>
+
+  <div class="rb-actions" id="decision-actions">
+    <a href="/" class="rb-btn rb-btn-outlined" style="text-decoration:none;">{{ tr.btn_back_overview }}</a>
+    <div class="rb-actions-group">
+      {% if approval.status == 'pending' %}
+      <button id="reject-btn" type="button" class="rb-btn rb-btn-accent">{{ tr.approval_btn_reject }}</button>
+      <button id="approve-btn" type="button" class="rb-btn rb-btn-primary">{{ tr.approval_btn_approve }}</button>
+      {% elif approval.status == 'rejected' %}
+      <button id="approve-btn" type="button" class="rb-btn rb-btn-primary">{{ tr.approval_btn_approve_anyway }}</button>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Planned operations list -->
+<section class="rb-panel" data-section-group="operations">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.approval_ops_title }}</h2>
+      <div class="rb-meta">{{ tr.approval_ops_sub }}</div>
+    </div>
+    <span class="rb-meta">{{ ops|length }} {{ tr.status_logs_entries }}</span>
+  </div>
+
+  <div class="rb-log-list">
+    {% for op in ops %}
+    <div class="rb-activity-row" style="grid-template-columns: 76px 112px minmax(0, 1fr);">
+      <span class="rb-dir-pill is-{{ op.direction }}">{{ direction_labels.get(op.direction, 'SYSTEM') }}</span>
+      <span class="rb-action-pill is-{{ op.action }}">{{ action_labels.get(op.action, op.action) }}</span>
+      <div class="rb-activity-body">
+        <span class="rb-activity-title">{{ op.title or op.details }}</span>
+        <span class="rb-activity-meta">
+          {{ op.details }}{% if op.project_label %} &middot; {{ op.project_label }}{% endif %}
+        </span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if approval %}
+<script>
+(function () {
+  "use strict";
+
+  const TOKEN = {{ approval.token|tojson }};
+  const approveBtn = document.getElementById("approve-btn");
+  const rejectBtn = document.getElementById("reject-btn");
+  const badge = document.getElementById("approval-status-badge");
+  const badgeText = document.getElementById("approval-status-text");
+  const feedback = document.getElementById("decision-feedback");
+
+  async function sendDecision(decision) {
+    if (approveBtn) approveBtn.disabled = true;
+    if (rejectBtn) rejectBtn.disabled = true;
+    try {
+      const resp = await fetch("/api/approval/" + encodeURIComponent(TOKEN) + "/" + decision, {
+        method: "POST",
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        window.rbToast(data.error || window.rbT("js_save_failed"), "error");
+        if (approveBtn) approveBtn.disabled = false;
+        if (rejectBtn) rejectBtn.disabled = false;
+        return;
+      }
+
+      badge.classList.remove("is-ok", "is-error", "is-warning");
+      feedback.classList.remove("is-error", "is-warning");
+      if (decision === "approve") {
+        badge.classList.add("is-ok");
+        badgeText.textContent = window.rbT("approval_status_approved");
+        feedback.textContent = data.message;
+        feedback.style.display = "";
+        if (approveBtn) approveBtn.remove();
+        if (rejectBtn) rejectBtn.remove();
+        window.rbToast(window.rbT("js_approved_toast"), "success");
+      } else {
+        badge.classList.add("is-error");
+        badgeText.textContent = window.rbT("approval_status_rejected");
+        feedback.classList.add("is-error");
+        feedback.textContent = data.message;
+        feedback.style.display = "";
+        if (rejectBtn) rejectBtn.remove();
+        if (approveBtn) {
+          approveBtn.disabled = false;
+          approveBtn.textContent = window.rbT("approval_btn_approve_anyway");
+        }
+        window.rbToast(window.rbT("js_rejected_toast"), "error");
+      }
+    } catch (_err) {
+      window.rbToast(window.rbT("js_conn_error"), "error");
+      if (approveBtn) approveBtn.disabled = false;
+      if (rejectBtn) rejectBtn.disabled = false;
+    }
+  }
+
+  if (approveBtn) approveBtn.addEventListener("click", () => sendDecision("approve"));
+  if (rejectBtn) rejectBtn.addEventListener("click", () => sendDecision("reject"));
+})();
+</script>
+{% endif %}
+{% endblock %}

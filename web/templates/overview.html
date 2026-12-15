@@ -1,0 +1,522 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tr.overview_title }}{% endblock %}
+{% block search_placeholder %}{{ tr.overview_search }}{% endblock %}
+
+{% block chipbar %}
+<div class="rb-chipbar" role="tablist" aria-label="Filter sections">
+  <button type="button" class="rb-chip is-selected" data-filter-chip="all">{{ tr.chip_all }}</button>
+  <button type="button" class="rb-chip" data-filter-chip="kpis">{{ tr.chip_kpis }}</button>
+  <button type="button" class="rb-chip" data-filter-chip="projects">{{ tr.chip_projects }}</button>
+  <button type="button" class="rb-chip" data-filter-chip="activities">{{ tr.chip_activities }}</button>
+</div>
+{% endblock %}
+
+{% block content %}
+{% set m = overview.metrics %}
+{% set st = overview.status %}
+{% set stats = overview.stats %}
+
+<div class="rb-page-header">
+  <div>
+    <h1 class="rb-page-title">{{ tr.overview_title }}</h1>
+    <p class="rb-page-subtitle">
+      {{ tr.overview_subtitle }} <strong>{{ current_user.display_name }}</strong>
+      (<span class="rb-mono" style="font-size:12px;" id="kpi-started-at">{{ m.instance_started_at }}</span>
+      &middot; <span id="kpi-uptime">—</span>).
+    </p>
+  </div>
+  <div class="rb-actions-group">
+    <a href="/config" class="rb-btn rb-btn-outlined" style="text-decoration:none;">{{ tr.nav_config }}</a>
+    <button id="ov-sync-btn" type="button" class="rb-btn rb-btn-primary">{{ tr.sync_now }}</button>
+  </div>
+</div>
+
+<!-- Pending approval banner -->
+<div id="pending-approval-banner" class="rb-alert is-warning" {% if not overview.pending_approval %}style="display:none;"{% endif %}>
+  <div class="rb-actions">
+    <div>
+      <strong>{{ tr.pending_banner_title }}</strong>
+      <span id="pending-approval-text">
+        {% if overview.pending_approval %}{{ overview.pending_approval.change_count }} {{ tr.pending_banner_text }}{% endif %}
+      </span>
+    </div>
+    <a id="pending-approval-link" href="{% if overview.pending_approval %}/approval/{{ overview.pending_approval.token }}{% else %}#{% endif %}" class="rb-btn rb-btn-primary" style="text-decoration:none;">
+      {{ tr.pending_banner_btn }}
+    </a>
+  </div>
+</div>
+
+<!-- KPI section -->
+<section class="rb-panel" data-section-group="kpis">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.kpi_section_title }}</h2>
+      <div class="rb-meta">
+        {{ tr.kpi_last_success }}
+        <span id="kpi-last-success" class="rb-mono" style="font-size:12px;">{{ st.last_success_at or '—' }}</span>
+        &middot; {{ tr.kpi_last_duration }}
+        <span id="kpi-last-duration" class="rb-mono" style="font-size:12px;">{{ format_duration_ms(m.last_duration_ms) }}</span>
+      </div>
+    </div>
+    <span class="rb-meta">
+      {{ tr.kpi_interval }} <strong id="kpi-interval-lbl">{{ format_interval_label(overview.sync_interval) }}</strong>
+    </span>
+  </div>
+
+  <!-- Primary KPI tiles -->
+  <div class="rb-grid-4">
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.kpi_synced_tasks }}</span>
+      <span id="kpi-mapped-total" class="rb-metric-value">{{ stats.mapped_total }}</span>
+      <span id="kpi-mapped-sub" class="rb-metric-sub">{{ stats.mapped_open }} {{ tr.kpi_open }} &middot; {{ stats.mapped_done }} {{ tr.kpi_done }}</span>
+    </div>
+
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.kpi_completion_rate }}</span>
+      <span id="kpi-completion-rate" class="rb-metric-value">{{ m.completion_rate }}%</span>
+      <div class="rb-progress-bar">
+        <div id="kpi-completion-bar" class="rb-progress-fill is-success" style="width: {{ m.completion_rate }}%;"></div>
+      </div>
+    </div>
+
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.kpi_success_rate }}</span>
+      <span id="kpi-success-rate" class="rb-metric-value">{{ m.success_rate }}%</span>
+      <span id="kpi-runs-sub" class="rb-metric-sub">
+        {{ m.successful_sync_runs }} / {{ m.total_sync_runs }} {{ tr.kpi_runs }} &middot; &Oslash; {{ format_duration_ms(m.avg_duration_ms) }}
+      </span>
+    </div>
+
+    <div class="rb-metric-tile">
+      <span class="rb-metric-label">{{ tr.kpi_activities_since }}</span>
+      <span id="kpi-total-activities" class="rb-metric-value">{{ m.total_activities }}</span>
+      <span id="kpi-proj-sub" class="rb-metric-sub">
+        {{ overview.projects_count }} {{ tr.kpi_projects_word }} &middot; {{ stats.comments_total }} {{ tr.kpi_comments_word }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Direction balance and action counters -->
+  <div class="rb-grid-2">
+    <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:16px; border:1px solid var(--rb-border); border-radius:8px;">
+      <div>
+        <div class="rb-label" style="margin-bottom:4px;">{{ tr.kpi_dir_balance }}</div>
+        <div class="rb-meta">{{ tr.kpi_dir_sub }}</div>
+      </div>
+      {% set dir_sum = m.t2v_actions + m.v2t_actions %}
+      {% set t2v_pct = ((m.t2v_actions / dir_sum) * 100)|round(1) if dir_sum > 0 else 50 %}
+      {% set v2t_pct = (100 - t2v_pct)|round(1) if dir_sum > 0 else 50 %}
+      <div>
+        <div class="rb-split-bar">
+          <div id="kpi-split-t2v" class="rb-split-t2v" style="width: {{ t2v_pct }}%;"></div>
+          <div id="kpi-split-v2t" class="rb-split-v2t" style="width: {{ v2t_pct }}%;"></div>
+        </div>
+        <div class="rb-split-legend">
+          <span class="rb-legend-item">
+            <span class="rb-legend-dot is-t2v"></span>
+            Todoist &rarr; Vikunja: <strong id="kpi-t2v-count">{{ m.t2v_actions }}</strong>
+          </span>
+          <span class="rb-legend-item">
+            <span class="rb-legend-dot is-v2t"></span>
+            Vikunja &rarr; Todoist: <strong id="kpi-v2t-count">{{ m.v2t_actions }}</strong>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rb-kpi-mini-grid">
+      <div class="rb-kpi-mini">
+        <span id="kpi-created" class="rb-kpi-mini-val">{{ m.created_total }}</span>
+        <span class="rb-kpi-mini-lbl">{{ tr.kpi_created }}</span>
+      </div>
+      <div class="rb-kpi-mini">
+        <span id="kpi-updated" class="rb-kpi-mini-val">{{ m.updated_total }}</span>
+        <span class="rb-kpi-mini-lbl">{{ tr.kpi_updated }}</span>
+      </div>
+      <div class="rb-kpi-mini">
+        <span id="kpi-completed" class="rb-kpi-mini-val">{{ m.completed_count }}</span>
+        <span class="rb-kpi-mini-lbl">{{ tr.kpi_completed }}</span>
+      </div>
+      <div class="rb-kpi-mini">
+        <span id="kpi-reopened" class="rb-kpi-mini-val">{{ m.reopened_count }}</span>
+        <span class="rb-kpi-mini-lbl">{{ tr.kpi_reopened }}</span>
+      </div>
+      <div class="rb-kpi-mini">
+        <span id="kpi-deleted" class="rb-kpi-mini-val">{{ m.deleted_total }}</span>
+        <span class="rb-kpi-mini-lbl">{{ tr.kpi_deleted }}</span>
+      </div>
+      <div class="rb-kpi-mini">
+        <span id="kpi-subtasks" class="rb-kpi-mini-val">{{ m.subtasks_linked }}</span>
+        <span class="rb-kpi-mini-lbl">{{ tr.kpi_subtasks }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Synchronized projects section -->
+<section class="rb-panel" data-section-group="projects">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.projects_title }}</h2>
+      <div class="rb-meta">{{ tr.projects_sub }}</div>
+    </div>
+    <span id="projects-count-meta" class="rb-meta">{{ overview.projects_count }} {{ tr.projects_count }}</span>
+  </div>
+
+  <div id="projects-list" class="rb-project-list">
+    {% if overview.projects %}
+      {% for p in overview.projects %}
+      <div class="rb-project-row {% if p.is_active %}is-active-project{% endif %}">
+        <div class="rb-project-top">
+          <div class="rb-project-pair">
+            <span>{{ p.todoist_project_name }}</span>
+            <span class="rb-project-arrow">&harr;</span>
+            <span>{{ p.vikunja_project_name }}</span>
+          </div>
+          {% if p.is_active %}
+            <span class="rb-badge is-active">{{ tr.badge_active }}</span>
+          {% else %}
+            <span class="rb-badge is-archived">{{ tr.badge_archived }}</span>
+          {% endif %}
+        </div>
+
+        <div class="rb-project-stats">
+          <span><strong>{{ p.tasks_total }}</strong> Tasks ({{ p.tasks_open }} {{ tr.kpi_open }} &middot; {{ p.tasks_done }} {{ tr.kpi_done }})</span>
+          <span>&middot;</span>
+          <span>{{ tr.project_rate }} <strong>{{ p.completion_rate }}%</strong></span>
+          <span>&middot;</span>
+          <span><strong>{{ p.total_syncs }}</strong> {{ tr.project_syncs }} ({{ p.total_changes }} {{ tr.project_changes }})</span>
+          {% if p.last_synced_at %}
+            <span>&middot;</span>
+            <span>{{ tr.project_last }} <span class="rb-mono" style="font-size:12px;">{{ p.last_synced_at }}</span></span>
+          {% endif %}
+        </div>
+
+        <div class="rb-progress-bar" style="margin-top:0;">
+          <div class="rb-progress-fill {% if p.is_active %}is-success{% else %}is-secondary{% endif %}" style="width: {{ p.completion_rate }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="rb-meta">{{ tr.projects_empty }} <a href="/config">{{ tr.nav_config }}</a>.</div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Complete activity history since start -->
+<section class="rb-panel" data-section-group="activities">
+  <div class="rb-panel-header">
+    <div>
+      <h2 class="rb-section-title">{{ tr.activities_title }}</h2>
+      <div class="rb-meta">{{ tr.activities_sub }}</div>
+    </div>
+    <span id="activities-count-meta" class="rb-meta">{{ overview.activities_total }} {{ tr.activities_events }}</span>
+  </div>
+
+  <div class="rb-subchips" role="tablist" aria-label="Filter activities">
+    {% for key, lbl in [('all', tr.chip_all), ('approval', tr.action_approval), ('project', tr.action_project), ('created', tr.action_created), ('updated', tr.action_updated), ('completed', tr.action_completed), ('reopened', tr.action_reopened), ('deleted', tr.action_deleted), ('comment', tr.action_comment), ('subtask', tr.action_subtask), ('config', tr.action_config), ('error', tr.action_error)] %}
+    <button type="button" class="rb-subchip {% if key == 'all' %}is-selected{% endif %}" data-activity-filter="{{ key }}">
+      {{ lbl }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <div id="activities-list" class="rb-log-list">
+    {% if overview.activities %}
+      {% for ev in overview.activities %}
+      <div class="rb-activity-row">
+        <span class="rb-log-time">{{ ev.created_at }}</span>
+        <span class="rb-dir-pill is-{{ ev.direction }}">{{ direction_labels.get(ev.direction, 'SYSTEM') }}</span>
+        <span class="rb-action-pill is-{{ ev.action }}">{{ action_labels.get(ev.action, ev.action) }}</span>
+        <div class="rb-activity-body">
+          <span class="rb-activity-title">{{ ev.task_title or ev.details }}</span>
+          <span class="rb-activity-meta">
+            {% if ev.task_title and ev.details %}{{ ev.details }}{% endif %}
+            {% if ev.project_label %}{% if ev.task_title and ev.details %} &middot; {% endif %}{{ ev.project_label }}{% endif %}
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="rb-meta">{{ tr.activities_empty }}</div>
+    {% endif %}
+  </div>
+
+  <div class="rb-actions" id="activities-pagination" {% if overview.activities|length >= overview.activities_total %}style="display:none;"{% endif %}>
+    <span id="activities-shown-meta" class="rb-meta">
+      {{ tr.activities_showing }} {{ overview.activities|length }} {{ tr.activities_of }} {{ overview.activities_total }}
+    </span>
+    <button id="load-more-btn" type="button" class="rb-btn rb-btn-outlined">{{ tr.activities_load_more }}</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  "use strict";
+
+  const ACTION_LABELS = {{ action_labels|tojson }};
+  const DIRECTION_LABELS = {{ direction_labels|tojson }};
+
+  let currentAction = "all";
+  let currentLimit = 50;
+  let currentQuery = "";
+
+  function formatUptime(isoStr) {
+    if (!isoStr) return "—";
+    const start = new Date(isoStr);
+    if (isNaN(start.getTime())) return "—";
+    const diffSec = Math.max(0, Math.floor((Date.now() - start.getTime()) / 1000));
+    const days = Math.floor(diffSec / 86400);
+    const hours = Math.floor((diffSec % 86400) / 3600);
+    const mins = Math.floor((diffSec % 3600) / 60);
+    const dLbl = window.rbT("js_uptime_days", "d");
+    const hLbl = window.rbT("js_uptime_hours", "h");
+    const mLbl = window.rbT("js_uptime_mins", "m");
+    const actLbl = window.rbT("js_uptime_active", "active");
+    if (days > 0) return days + dLbl + " " + hours + hLbl + " " + actLbl;
+    if (hours > 0) return hours + hLbl + " " + mins + mLbl + " " + actLbl;
+    return mins + " " + mLbl + " " + actLbl;
+  }
+
+  function renderProjects(projects) {
+    const list = document.getElementById("projects-list");
+    list.innerHTML = "";
+    if (!projects.length) {
+      const empty = document.createElement("div");
+      empty.className = "rb-meta";
+      empty.innerHTML = window.rbT("projects_empty") + ' <a href="/config">' + window.rbT("nav_config") + "</a>.";
+      list.appendChild(empty);
+      return;
+    }
+
+    projects.forEach((p) => {
+      const row = document.createElement("div");
+      row.className = "rb-project-row" + (p.is_active ? " is-active-project" : "");
+
+      const top = document.createElement("div");
+      top.className = "rb-project-top";
+
+      const pair = document.createElement("div");
+      pair.className = "rb-project-pair";
+
+      const tName = document.createElement("span");
+      tName.textContent = p.todoist_project_name;
+      pair.appendChild(tName);
+
+      const arrow = document.createElement("span");
+      arrow.className = "rb-project-arrow";
+      arrow.textContent = "↔";
+      pair.appendChild(arrow);
+
+      const vName = document.createElement("span");
+      vName.textContent = p.vikunja_project_name;
+      pair.appendChild(vName);
+
+      const badge = document.createElement("span");
+      badge.className = "rb-badge " + (p.is_active ? "is-active" : "is-archived");
+      badge.textContent = p.is_active ? window.rbT("badge_active") : window.rbT("badge_archived");
+
+      top.append(pair, badge);
+
+      const stats = document.createElement("div");
+      stats.className = "rb-project-stats";
+      stats.innerHTML =
+        "<span><strong>" + p.tasks_total + "</strong> Tasks (" + p.tasks_open + " " + window.rbT("kpi_open") + " · " + p.tasks_done + " " + window.rbT("kpi_done") + ")</span>" +
+        "<span>·</span>" +
+        "<span>" + window.rbT("project_rate") + " <strong>" + p.completion_rate + "%</strong></span>" +
+        "<span>·</span>" +
+        "<span><strong>" + p.total_syncs + "</strong> " + window.rbT("project_syncs") + " (" + p.total_changes + " " + window.rbT("project_changes") + ")</span>" +
+        (p.last_synced_at ? "<span>·</span><span>" + window.rbT("project_last") + ' <span class="rb-mono" style="font-size:12px;">' + p.last_synced_at + "</span></span>" : "");
+
+      const bar = document.createElement("div");
+      bar.className = "rb-progress-bar";
+      bar.style.marginTop = "0";
+      const fill = document.createElement("div");
+      fill.className = "rb-progress-fill " + (p.is_active ? "is-success" : "is-secondary");
+      fill.style.width = p.completion_rate + "%";
+      bar.appendChild(fill);
+
+      row.append(top, stats, bar);
+      list.appendChild(row);
+    });
+  }
+
+  function renderActivities(events, total) {
+    const list = document.getElementById("activities-list");
+    document.getElementById("activities-count-meta").textContent = total + " " + window.rbT("activities_events");
+    list.innerHTML = "";
+
+    if (!events.length) {
+      const empty = document.createElement("div");
+      empty.className = "rb-meta";
+      empty.textContent = window.rbT("activities_empty_filter");
+      list.appendChild(empty);
+    } else {
+      events.forEach((ev) => {
+        const row = document.createElement("div");
+        row.className = "rb-activity-row";
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "rb-log-time";
+        timeEl.textContent = ev.created_at;
+
+        const dirEl = document.createElement("span");
+        dirEl.className = "rb-dir-pill is-" + ev.direction;
+        dirEl.textContent = DIRECTION_LABELS[ev.direction] || "SYSTEM";
+
+        const actEl = document.createElement("span");
+        actEl.className = "rb-action-pill is-" + ev.action;
+        actEl.textContent = ACTION_LABELS[ev.action] || ev.action;
+
+        const body = document.createElement("div");
+        body.className = "rb-activity-body";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "rb-activity-title";
+        titleEl.textContent = ev.task_title || ev.details;
+
+        const metaEl = document.createElement("span");
+        metaEl.className = "rb-activity-meta";
+        const metaParts = [];
+        if (ev.task_title && ev.details) metaParts.push(ev.details);
+        if (ev.project_label) metaParts.push(ev.project_label);
+        metaEl.textContent = metaParts.join(" · ");
+
+        body.append(titleEl, metaEl);
+        row.append(timeEl, dirEl, actEl, body);
+        list.appendChild(row);
+      });
+    }
+
+    const pager = document.getElementById("activities-pagination");
+    if (events.length < total) {
+      pager.style.display = "";
+      document.getElementById("activities-shown-meta").textContent =
+        window.rbT("activities_showing") + " " + events.length + " " + window.rbT("activities_of") + " " + total;
+    } else {
+      pager.style.display = "none";
+    }
+  }
+
+  async function refreshOverview() {
+    const params = new URLSearchParams({
+      limit: String(currentLimit),
+      offset: "0",
+      action: currentAction,
+    });
+    if (currentQuery) params.set("q", currentQuery);
+
+    try {
+      const resp = await fetch("/api/overview?" + params.toString());
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const m = data.metrics;
+      const st = data.status;
+      const stats = data.stats;
+
+      document.getElementById("kpi-started-at").textContent = m.instance_started_at || "—";
+      document.getElementById("kpi-uptime").textContent = formatUptime(m.instance_started_at);
+      document.getElementById("kpi-last-success").textContent = st.last_success_at || "—";
+      document.getElementById("kpi-last-duration").textContent = data.last_duration_label || "—";
+      document.getElementById("kpi-interval-lbl").textContent = data.sync_interval_label || "—";
+
+      document.getElementById("kpi-mapped-total").textContent = stats.mapped_total;
+      document.getElementById("kpi-mapped-sub").textContent =
+        stats.mapped_open + " " + window.rbT("kpi_open") + " · " + stats.mapped_done + " " + window.rbT("kpi_done");
+      document.getElementById("kpi-completion-rate").textContent = m.completion_rate + "%";
+      document.getElementById("kpi-completion-bar").style.width = m.completion_rate + "%";
+      document.getElementById("kpi-success-rate").textContent = m.success_rate + "%";
+      document.getElementById("kpi-runs-sub").textContent =
+        m.successful_sync_runs + " / " + m.total_sync_runs + " " + window.rbT("kpi_runs") + " · Ø " + data.avg_duration_label;
+      document.getElementById("kpi-total-activities").textContent = m.total_activities;
+      document.getElementById("kpi-proj-sub").textContent =
+        data.projects_count + " " + window.rbT("kpi_projects_word") + " · " + stats.comments_total + " " + window.rbT("kpi_comments_word");
+
+      const dirSum = m.t2v_actions + m.v2t_actions;
+      const t2vPct = dirSum > 0 ? Math.round((m.t2v_actions / dirSum) * 1000) / 10 : 50;
+      const v2tPct = dirSum > 0 ? Math.round((100 - t2vPct) * 10) / 10 : 50;
+      document.getElementById("kpi-split-t2v").style.width = t2vPct + "%";
+      document.getElementById("kpi-split-v2t").style.width = v2tPct + "%";
+      document.getElementById("kpi-t2v-count").textContent = m.t2v_actions;
+      document.getElementById("kpi-v2t-count").textContent = m.v2t_actions;
+
+      document.getElementById("kpi-created").textContent = m.created_total;
+      document.getElementById("kpi-updated").textContent = m.updated_total;
+      document.getElementById("kpi-completed").textContent = m.completed_count;
+      document.getElementById("kpi-reopened").textContent = m.reopened_count;
+      document.getElementById("kpi-deleted").textContent = m.deleted_total;
+      document.getElementById("kpi-subtasks").textContent = m.subtasks_linked;
+
+      document.getElementById("projects-count-meta").textContent = data.projects_count + " " + window.rbT("projects_count");
+      const banner = document.getElementById("pending-approval-banner");
+      if (banner) {
+        if (data.pending_approval) {
+          document.getElementById("pending-approval-text").textContent =
+            data.pending_approval.change_count + " " + window.rbT("pending_banner_text");
+          document.getElementById("pending-approval-link").setAttribute(
+            "href",
+            "/approval/" + data.pending_approval.token
+          );
+          banner.style.display = "";
+        } else {
+          banner.style.display = "none";
+        }
+      }
+      renderProjects(data.projects || []);
+      renderActivities(data.activities || [], data.activities_total || 0);
+    } catch (_err) {
+      // Silent background refresh
+    }
+  }
+
+  document.getElementById("kpi-uptime").textContent = formatUptime("{{ overview.metrics.instance_started_at }}");
+
+  document.querySelectorAll("[data-activity-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentAction = btn.getAttribute("data-activity-filter") || "all";
+      currentLimit = 50;
+      document.querySelectorAll("[data-activity-filter]").forEach((b) =>
+        b.classList.toggle("is-selected", b === btn)
+      );
+      refreshOverview();
+    });
+  });
+
+  document.getElementById("load-more-btn").addEventListener("click", () => {
+    currentLimit += 50;
+    refreshOverview();
+  });
+
+  document.getElementById("ov-sync-btn").addEventListener("click", async () => {
+    const btn = document.getElementById("ov-sync-btn");
+    btn.disabled = true;
+    try {
+      const resp = await fetch("/api/sync-now", { method: "POST" });
+      if (resp.ok) {
+        window.rbToast(window.rbT("js_sync_requested"), "success");
+        setTimeout(refreshOverview, 2500);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  const searchInput = document.getElementById("rb-search-input");
+  let searchTimer = null;
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentQuery = searchInput.value.trim();
+        refreshOverview();
+      }, 250);
+    });
+  }
+
+  setInterval(refreshOverview, 10000);
+})();
+</script>
+{% endblock %}
